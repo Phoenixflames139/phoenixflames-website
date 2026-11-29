@@ -33,7 +33,9 @@ function build(v){
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
  cylinder(-L/2,L/2,r,colors.metal,0);
- cylinder(-L*.24,L*.24,r+.38,colors[v.grip]||colors.black,2);
+ const grips={goat:{thickness:.32,color:colors.black,material:2},oscar:{thickness:.48,color:[.25,.26,.27],material:3},gora:{thickness:.38,color:[.18,.19,.20],material:4}};
+ const grip=grips[v.grip];
+ if(grip)cylinder(-L*.24,L*.24,r+grip.thickness,grip.color,grip.material);
  for(const side of [-1,1]){
   const x=side*(L/2-W/2),local=(u,y,z)=>[x+side*u,y,z],kind=v.wick;
   if(kind==='sushi-roll'){
@@ -64,7 +66,7 @@ function build(v){
 }
 let gl,program,buffer,locations;
 const vs='precision mediump float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aMaterial; uniform vec3 uTarget,uRight,uUp,uForward; uniform vec2 uScale; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 p=aPosition-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uForward)/240.0,1.0);vNormal=vec3(dot(aNormal,uRight),dot(aNormal,uUp),dot(aNormal,uForward));vUV=aUV;vColor=aColor;vMaterial=aMaterial;}';
-const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){grain=.93+.06*sin(vUV.x*12.0+vUV.y*18.0);shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
+const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else{grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');

@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="/page-transitions.css?v=6">
   <script src="/page-transitions.js?v=6"></script>
   <link rel="stylesheet" href="/staff-configurator.css?v=2">
-  <script defer src="/staff-configurator.js?v=4"></script>
-  <script defer src="/staff-model-3d.js?v=2"></script>
+  <script defer src="/staff-configurator.js?v=5"></script>
+  <script defer src="/staff-model-3d.js?v=3"></script>
 </head>
 <body>
 
@@ -64,12 +64,14 @@
               <linearGradient id="staff-grip" x2="0" y2="1"><stop data-part="gripColor" stop-color="#777a7b"/><stop offset=".55" data-part="gripDark" stop-color="#252729"/><stop offset="1" stop-color="#151515"/></linearGradient>
               <linearGradient id="staff-wick" x2="0" y2="1"><stop stop-color="#d0bd85"/><stop offset=".5" stop-color="#ac9664"/><stop offset="1" stop-color="#695537"/></linearGradient>
               <pattern id="staff-woven" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0 L8 8 M-4 4 L4 12 M4 -4 L12 4" stroke="#f4e3b5" opacity=".35" stroke-width="1"/><path d="M0 8 L8 0" stroke="#463c28" opacity=".48" stroke-width="1"/></pattern>
-              <pattern id="staff-grip-pattern" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0 L6 6" stroke="#fff" opacity=".13" stroke-width="1.2"/></pattern>
+              <pattern id="staff-grip-goat" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="#ddd" opacity=".22"/></pattern>
+              <pattern id="staff-grip-oscar" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0H3 M0 0V3" stroke="#ddd" opacity=".14" stroke-width=".45"/></pattern>
+              <pattern id="staff-grip-gora" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0 L6 6" stroke="#fff" opacity=".13" stroke-width="1.2"/></pattern>
             </defs>
             <g opacity=".18" stroke="#a88a53" stroke-width="1"><path d="M0 100H900 M0 200H900 M150 0V300 M300 0V300 M450 0V300 M600 0V300 M750 0V300"/></g>
             <rect data-part="shaft" x="105" y="143" width="690" height="14" rx="7" fill="url(#staff-metal)" stroke="#d4d4d4" stroke-width=".5"/>
             <rect data-part="grip" x="284" y="139.5" width="332" height="21" rx="10.5" fill="url(#staff-grip)" stroke="#888" stroke-width=".6"/>
-            <rect data-part="gripTexture" x="284" y="139.5" width="332" height="21" rx="10.5" fill="url(#staff-grip-pattern)"/>
+            <rect data-part="gripTexture" x="284" y="139.5" width="332" height="21" rx="10.5" fill="url(#staff-grip-goat)"/>
             <g data-part="leftwick" transform="translate(105 125.5) scale(.74 .8167)"><image href="/assets/wicks/sushi-roll.svg?v=1" width="100" height="60" preserveAspectRatio="none"/></g>
             <g data-part="rightwick" transform="translate(795 125.5) scale(-.74 .8167)"><image href="/assets/wicks/sushi-roll.svg?v=1" width="100" height="60" preserveAspectRatio="none"/></g>
             <g stroke="#b89960" opacity=".6" stroke-width="1"><line data-part="measure" x1="105" y1="224" x2="795" y2="224"/><line data-part="tickL" x1="105" y1="217" x2="105" y2="231"/><line data-part="tickR" x1="795" y1="217" x2="795" y2="231"/></g>
@@ -86,7 +88,7 @@
           <dl class="staff-summary" aria-live="polite">
             <div><dt>Stablänge</dt><dd data-summary="length">150 cm</dd></div>
             <div><dt>Durchmesser</dt><dd data-summary="diameter">25 mm</dd></div>
-            <div><dt>Grip</dt><dd data-summary="grip">Schwarz</dd></div>
+            <div><dt>Grip</dt><dd data-summary="grip">GOAT Grip</dd></div>
             <div><dt>Wick</dt><dd data-summary="wick">Sushi Roll</dd></div>
           </dl>
         </div>
@@ -96,7 +98,7 @@
           <div class="staff-standard"><strong data-model-label>Standardentwurf</strong><button class="staff-reset" type="button">Standard zurücksetzen</button></div>
           <div class="staff-field"><label for="staff-length">Stablänge</label><select id="staff-length" data-staff-option="length" aria-describedby="hint-length"></select><small id="hint-length">Ändert die Gesamtlänge im Modell.</small></div>
           <div class="staff-field"><label for="staff-diameter">Durchmesser</label><select id="staff-diameter" data-staff-option="diameter" aria-describedby="hint-diameter"></select><small id="hint-diameter">Die Vorschau fokussiert den Stab.</small></div>
-          <div class="staff-field"><label for="staff-grip">Grip</label><select id="staff-grip" data-staff-option="grip" aria-describedby="hint-grip"></select><small id="hint-grip">Wähle eine beispielhafte Grip-Farbe.</small></div>
+          <div class="staff-field"><label for="staff-grip">Grip</label><select id="staff-grip" data-staff-option="grip" aria-describedby="hint-grip"></select><small id="hint-grip">Wähle das Grip-Modell oder einen Stab ohne Grip. Die Texturen sind illustrative Vorschauen.</small></div>
           <div class="staff-field"><label for="staff-wick">Wick</label><select id="staff-wick" data-staff-option="wick" aria-describedby="hint-wick"></select><small id="hint-wick">Wähle ein Wick-Modell. Realistische Materialvorschau; die handgefertigte Ausführung kann abweichen.</small></div>
           <div class="staff-price"><span>Preis</span><strong data-price>Auf Anfrage</strong></div>
           <a class="button button-primary staff-request" href="/booking.html" aria-disabled="true">Konfiguration anfragen</a>

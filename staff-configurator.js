@@ -7,14 +7,15 @@
   const T = (g,e) => de ? g : e;
   const catalogue = {
     basePrice: null,
-    standard: { length: '150', diameter: '25', grip: 'black', wick: 'sushi-roll' },
+    standard: { length: '150', diameter: '25', grip: 'goat', wick: 'sushi-roll' },
     options: {
       length: ['140','150','160','170','180'].map(value => ({value, label:value+' cm', surcharge:null})),
       diameter: ['22','25','28'].map(value => ({value, label:value+' mm', surcharge:null})),
       grip: [
-        {value:'black',label:T('Schwarz','Black'),color:'#252729',highlight:'#777a7b',surcharge:null},
-        {value:'grey',label:T('Anthrazit','Charcoal'),color:'#53575a',highlight:'#979b9e',surcharge:null},
-        {value:'brown',label:T('Braun','Brown'),color:'#765039',highlight:'#c49768',surcharge:null}
+        {value:'goat',label:'GOAT Grip',color:'#252729',highlight:'#777a7b',visualThickness:6,pattern:'staff-grip-goat',surcharge:null},
+        {value:'oscar',label:'Oscar Grip',color:'#454749',highlight:'#858788',visualThickness:9,pattern:'staff-grip-oscar',surcharge:null},
+        {value:'gora',label:'Gora Grip',color:'#303234',highlight:'#66696b',visualThickness:7,pattern:'staff-grip-gora',surcharge:null},
+        {value:'none',label:T('Ohne Grip','No grip'),color:'#a0a0a0',highlight:'#ddd',visualThickness:0,pattern:'staff-grip-goat',surcharge:null}
       ],
       wick: [
         {value:'two-beat-isis',label:'Two Beat Isis',visualWidth:76,visualHeight:48,surcharge:null},
@@ -85,12 +86,14 @@
     const length=Number(values.length), diameter=Number(values.diameter);
     const grip=option('grip',values.grip),wick=option('wick',values.wick);
     const width=690*length/150, x1=450-width/2, x2=450+width/2;
-    const shaft=14*diameter/25, gripHeight=shaft+7, gripWidth=width*.48;
+    const shaft=14*diameter/25, gripHeight=shaft+grip.visualThickness, gripWidth=width*.48;
     const gw=wick.visualWidth,gh=wick.visualHeight*diameter/25;
     geometry={x1,x2,width,gw,gh,gripWidth};
     attrs(el('shaft'),{x:x1,y:150-shaft/2,width,height:shaft,rx:shaft/2});
     attrs(el('grip'),{x:450-gripWidth/2,y:150-gripHeight/2,width:gripWidth,height:gripHeight,rx:gripHeight/2});
     attrs(el('gripTexture'),{x:450-gripWidth/2,y:150-gripHeight/2,width:gripWidth,height:gripHeight,rx:gripHeight/2});
+    for(const part of ['grip','gripTexture'])attrs(el(part),{visibility:values.grip==='none'?'hidden':'visible'});
+    attrs(el('gripTexture'),{fill:'url(#'+grip.pattern+')'});
     attrs(el('gripColor'),{'stop-color':grip.highlight});attrs(el('gripDark'),{'stop-color':grip.color});
     for(const side of ['left','right']){
       const x=side==='left'?x1:x2-gw;
