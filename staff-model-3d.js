@@ -33,6 +33,11 @@ function build(v){
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
  cylinder(-L/2,L/2,r,colors.metal,0);
+ // Cosmetic insulation sleeve between each wick and the center grip.
+ // Illustrative material appearance only, not a thermal specification.
+ const insulation=[.24,.25,.26];
+ cylinder(-L/2+W-.5,-L*.24+.15,r+.19,insulation,5);
+ cylinder(L*.24-.15,L/2-W+.5,r+.19,insulation,5);
  const grips={goat:{thickness:.32,color:colors.black,material:2},oscar:{thickness:.48,color:[.25,.26,.27],material:3},gora:{thickness:.38,color:[.18,.19,.20],material:4}};
  const grip=grips[v.grip];
  if(grip)cylinder(-L*.24,L*.24,r+grip.thickness,grip.color,grip.material);
@@ -66,7 +71,7 @@ function build(v){
 }
 let gl,program,buffer,locations;
 const vs='precision mediump float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aMaterial; uniform vec3 uTarget,uRight,uUp,uForward; uniform vec2 uScale; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 p=aPosition-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uForward)/240.0,1.0);vNormal=vec3(dot(aNormal,uRight),dot(aNormal,uUp),dot(aNormal,uForward));vUV=aUV;vColor=aColor;vMaterial=aMaterial;}';
-const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else{grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
+const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');
@@ -80,7 +85,7 @@ function init(){
 }
 let model,signature='',view='full',yaw=.16,pitch=.19,zoom=1,center=0,span=175,animation=0,ready=false;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const values=()=>Object.fromEntries(['length','diameter','grip','wick'].map(k=>[k,studio.querySelector('[data-staff-option="'+k+'"]').value]));
+const values=()=>({diameter:'20',...Object.fromEntries(['length','grip','wick'].map(k=>[k,studio.querySelector('[data-staff-option="'+k+'"]').value]))});
 function draw(){
  if(!ready||!model)return;const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;
  const ratio=Math.min(window.devicePixelRatio||1,2),w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
@@ -92,7 +97,7 @@ function draw(){
 }
 function focus(next,instant=false){
  view=next;const aspect=Math.max(2,canvas.clientWidth/Math.max(1,canvas.clientHeight));
- const target=next==='wick'?[model.L/2-model.W/2,Math.max(model.W*1.65,model.R*2.7*aspect)]:next==='grip'?[0,model.L*.63]:next==='diameter'?[-model.L*.34,Math.max(25,aspect*8)]:[0,model.L*1.13];
+ const target=next==='wick'?[model.L/2-model.W/2,Math.max(model.W*1.65,model.R*2.7*aspect)]:next==='grip'?[0,model.L*.63]:next==='insulation'?[-(model.L/2-model.W+model.L*.24)/2,Math.max(28,model.L*.26,aspect*9)]:[0,model.L*1.13];
  const from=[center,span,yaw,pitch,zoom],to=[target[0],target[1],next==='wick'?.38:.13,.19,1];cancelAnimationFrame(animation);
  const apply=p=>{[center,span,yaw,pitch,zoom]=from.map((v,i)=>v+(to[i]-v)*p);draw();};
  if(instant||reduced){apply(1);return;}let start;const step=now=>{if(start===undefined)start=now;const t=Math.min(1,(now-start)/350);apply(1-(1-t)**3);if(t<1)animation=requestAnimationFrame(step);};animation=requestAnimationFrame(step);
