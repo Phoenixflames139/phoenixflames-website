@@ -1,24 +1,24 @@
 /* Phoenixflames – Contact Staff visual configurator.
-   Draft catalogue only. Replace example entries with approved product data.
-   Price fields remain null until real prices are supplied. */
+   Approved baseline: EUR 150, 150 cm, 18 mm OD / 2 mm wall, GOAT Grip, Two Beat Isis.
+   Shortening gives no discount; longer shafts require a surcharge, amount pending.
+   Other unapproved surcharges remain null; do not offer a bare shaft. */
 (() => {
   'use strict';
   const de = document.documentElement.lang === 'de';
   const T = (g,e) => de ? g : e;
   const catalogue = {
-    basePrice: null,
-    standard: { length: '150', diameter: '25', grip: 'goat', wick: 'sushi-roll' },
+    basePrice: 150,
+    standard: { length: '150', diameter: '18', grip: 'goat', wick: 'two-beat-isis' },
     options: {
-      length: ['140','150','160','170','180'].map(value => ({value, label:value+' cm', surcharge:null})),
-      diameter: ['22','25','28'].map(value => ({value, label:value+' mm', surcharge:null})),
+      length: ['140','150','160','170','180'].map(value => ({value, label:value+' cm', surcharge:Number(value)<=150?0:null})),
+      diameter: ['18','22','25','28'].map(value => ({value, label:value==='18'?'18 × 2 mm':value+' mm', surcharge:value==='18'?0:null})),
       grip: [
-        {value:'goat',label:'GOAT Grip',color:'#252729',highlight:'#777a7b',visualThickness:6,pattern:'staff-grip-goat',surcharge:null},
+        {value:'goat',label:'GOAT Grip',color:'#252729',highlight:'#777a7b',visualThickness:6,pattern:'staff-grip-goat',surcharge:0},
         {value:'oscar',label:'Oscar Grip',color:'#454749',highlight:'#858788',visualThickness:9,pattern:'staff-grip-oscar',surcharge:null},
-        {value:'gora',label:'Gora Grip',color:'#303234',highlight:'#66696b',visualThickness:7,pattern:'staff-grip-gora',surcharge:null},
-        {value:'none',label:T('Ohne Grip','No grip'),color:'#a0a0a0',highlight:'#ddd',visualThickness:0,pattern:'staff-grip-goat',surcharge:null}
+        {value:'gora',label:'Gora Grip',color:'#303234',highlight:'#66696b',visualThickness:7,pattern:'staff-grip-gora',surcharge:null}
       ],
       wick: [
-        {value:'two-beat-isis',label:'Two Beat Isis',visualWidth:76,visualHeight:48,surcharge:null},
+        {value:'two-beat-isis',label:'Two Beat Isis',visualWidth:76,visualHeight:48,surcharge:0},
         {value:'three-beat-crown-sinnet',label:'Three Beat Crown Sinnet',visualWidth:84,visualHeight:56,surcharge:null},
         {value:'dna-rapture',label:'DNA Rapture',visualWidth:94,visualHeight:48,surcharge:null},
         {value:'monkey-fist',label:'Monkey Fist',visualWidth:58,visualHeight:58,surcharge:null},
@@ -39,7 +39,7 @@
   function inquiryText(values){
     return [
       T('Unverbindliche Anfrage – Contact Staff (Konfigurationsentwurf)','Non-binding inquiry – Contact Staff (configuration concept)'),
-      T('Modell: ','Model: ') + (isStandard(values)?T('Standardentwurf','Standard concept'):'Custom Build'),
+      T('Modell: ','Model: ') + (isStandard(values)?T('Standardmodell','Standard model'):'Custom Build'),
       ...keys.map(k=>label[k]+': '+option(k,values[k]).label),
       '',
       T('Bitte bestätigt mir Machbarkeit, finale Spezifikationen und Preis.','Please confirm feasibility, final specifications and price.')
@@ -92,7 +92,6 @@
     attrs(el('shaft'),{x:x1,y:150-shaft/2,width,height:shaft,rx:shaft/2});
     attrs(el('grip'),{x:450-gripWidth/2,y:150-gripHeight/2,width:gripWidth,height:gripHeight,rx:gripHeight/2});
     attrs(el('gripTexture'),{x:450-gripWidth/2,y:150-gripHeight/2,width:gripWidth,height:gripHeight,rx:gripHeight/2});
-    for(const part of ['grip','gripTexture'])attrs(el(part),{visibility:values.grip==='none'?'hidden':'visible'});
     attrs(el('gripTexture'),{fill:'url(#'+grip.pattern+')'});
     attrs(el('gripColor'),{'stop-color':grip.highlight});attrs(el('gripDark'),{'stop-color':grip.color});
     for(const side of ['left','right']){
@@ -132,7 +131,7 @@
     renderModel();
     setView(view,instant);
     const standard=isStandard(values);
-    studio.querySelector('[data-model-label]').textContent=standard?T('Standardentwurf','Standard concept'):'Custom Build';
+    studio.querySelector('[data-model-label]').textContent=standard?T('Standardmodell','Standard model'):'Custom Build';
     keys.forEach(k=>studio.querySelector('[data-summary="'+k+'"]').textContent=option(k,values[k]).label);
     const price=priceFor(values);
     studio.querySelector('[data-price]').textContent=price===null?T('Auf Anfrage','On request'):new Intl.NumberFormat(de?'de-DE':'en-IE',{style:'currency',currency:'EUR'}).format(price);
