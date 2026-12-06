@@ -7,16 +7,18 @@ const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const colors={metal:[.47,.49,.51],black:[.12,.13,.14],grey:[.33,.35,.36],brown:[.42,.25,.13],wick:[.82,.70,.42]};
-const shapes={'two-beat-isis':[16.5,5.1],'three-beat-crown-sinnet':[18.3,5.9],'dna-rapture':[20.4,5.1],'monkey-fist':[12.6,6.3],'sushi-roll':[16.1,5.3]};
+const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[18.3,5.9],'dna-rapture':[20.4,5.1],'monkey-fist':[12.6,6.3],'sushi-roll':[16.1,5.3]};
 function build(v){
- const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=v.wick==='two-beat-isis'?(v.compact?[7.2,3.55]:[13.4,3.35]):shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
+ const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
  const put=(p,n,u,w,c,m)=>data.push(...p,...n,u,w,...c,m);
  const sample=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
- function tube(path,rad,c,m,segments=12){
+ function tube(path,rad,c,m,segments=12,closed=false){
   const rings=[];let distance=0;
   for(let i=0;i<path.length;i++){
    if(i)distance+=Math.hypot(...sub(path[i],path[i-1]));
-   const t=norm(sub(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)]));
+   const last=path.length-1;
+   const next=closed&&i===last?1:Math.min(i+1,last),prev=closed&&i===0?last-1:Math.max(0,i-1);
+   const t=norm(sub(path[next],path[prev]));
    const e=norm(cross(t,Math.abs(t[0])<.9?[1,0,0]:[0,1,0])),f=norm(cross(t,e));
    const radius=typeof rad==='function'?rad(i/(path.length-1)):rad,ring=[];
    for(let j=0;j<=segments;j++){const a=j/segments*TAU,n=add(mul(e,Math.cos(a)),mul(f,Math.sin(a)));ring.push([add(path[i],mul(n,radius)),n,distance,a*radius,c,m]);}
@@ -26,13 +28,14 @@ function build(v){
    const a=rings[i][j],b=rings[i+1][j],d=rings[i][j+1],e=rings[i+1][j+1];
    [a,b,d,b,e,d].forEach(x=>put(...x));
   }
+  if(closed)return;
   for(const i of [0,rings.length-1]){
    const n=mul(norm(sub(path[Math.min(i+1,path.length-1)],path[Math.max(0,i-1)])),i===0?-1:1);
    for(let j=0;j<segments;j++){put(path[i],n,0,0,c,m);for(const q of [rings[i][j][0],rings[i][j+1][0]])put(q,n,q[1],q[2],c,m);}
   }
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
- const shaftEnd=L/2-(v.wick==='two-beat-isis'?W*.25:0);
+ const shaftEnd=L/2-(v.wick==='two-beat-isis'?W:0);
  cylinder(-shaftEnd,shaftEnd,r,colors.metal,0);
  // Cosmetic insulation sleeve between each wick and the center grip.
  // Illustrative material appearance only, not a thermal specification.
@@ -52,23 +55,31 @@ function build(v){
     tube(sample(48,t=>local(end*(W/2-.03),rr*Math.cos(t*TAU),rr*Math.sin(t*TAU))),.095,cloth.map(v=>v*.82),1,6);
    }
   }else if(kind==='two-beat-isis'){
-   // Visual proportions traced from side, shoulder and end views of the two samples.
-   const rope=R*.32, turns=v.compact?.60:1.22;
-   const flax=[.91,.80,.58];
-   const start=-W/2+rope,end=W/2-rope;
-   for(const direction of [-1,1])for(let strand=0;strand<2;strand++){
-    const phase=strand*Math.PI;
-    const points=sample(96,t=>{
-     const sweep=t*turns*TAU;
-     const a=phase+direction*sweep;
-     const shoulder=1+(v.compact?.20:.09)*Math.exp(-((t-.10)**2)/.024);
-     const cap=Math.min(1,(1-t)/.18);
-     const crossing=direction*Math.cos(2*sweep);
-     const radial=R*(.62+.20*crossing)*shoulder*Math.sin(cap*Math.PI/2);
-     const tipOffset=rope*.34*(1-cap)*direction;
-     return local(start+(end-start)*t+tipOffset,radial*Math.cos(a),radial*Math.sin(a));
-    });
-    tube(points,rope,flax.map(v=>v*(direction>0?1:.95)),6,14);
+   const flax=[.91,.80,.58], rope=R*.43;
+   const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
+   // An opaque textile underlay fills the recesses between the raised folds.
+   const profile=[[base-rope*.86,r+.20],[base-rope*.52,R*.69],[base,R*.79],
+    [tip,R*.77],[tip+rope*.72,R*.60],[tip+rope*1.15,R*.12]];
+   tube(profile.map(([u])=>local(u,0,0)),t=>profile[Math.round(t*(profile.length-1))][1],
+    flax.map(channel=>channel*.82),6,40);
+   for(const hand of [-1,1]){
+    const twist=1.85*TAU,phase=hand===1?0:Math.PI/2;
+    const ringRadius=t=>R*(.655+hand*.16*Math.sin(2*t*twist));
+    const point=(u,angle,rad)=>local(u,rad*Math.cos(angle),rad*Math.sin(angle));
+    const run=(t,offset)=>point(base+(tip-base)*t,phase+hand*twist*t+offset,ringRadius(t));
+    const path=sample(96,t=>run(t,0));
+    // Fold the same strand over the crown and return along the opposite face.
+    const tipAngle=phase+hand*twist;
+    path.push(...sample(32,t=>{
+     const angle=t*Math.PI;
+     return point(tip+rope*(hand===1?1.00:.65)*Math.sin(angle),tipAngle,ringRadius(1)*Math.cos(angle));
+    }).slice(1));
+    path.push(...sample(96,t=>run(1-t,Math.PI)).slice(1));
+    // Wrap the shoulder around the sleeve to close the loop at the shaft.
+    path.push(...sample(32,t=>point(base-rope*.16*Math.sin(t*Math.PI),
+     phase+Math.PI+hand*t*Math.PI,ringRadius(0))).slice(1));
+    path[path.length-1]=path[0];
+    tube(path,rope,flax.map(channel=>channel*(hand===1?1:.96)),6,16,true);
    }
   }else if(kind==='monkey-fist'){
    tube(sample(28,t=>local(-W/2+.14+(W-.28)*t,0,0)),t=>Math.max(.18,R*.76*Math.sin(Math.PI*t)**.65),cloth.map(v=>v*.85),1,28);
@@ -122,21 +133,13 @@ function focus(next,instant=false){
  const apply=p=>{[center,span,yaw,pitch,zoom]=from.map((v,i)=>v+(to[i]-v)*p);draw();};
  if(instant||reduced){apply(1);return;}let start;const step=now=>{if(start===undefined)start=now;const t=Math.min(1,(now-start)/350);apply(1-(1-t)**3);if(t<1)animation=requestAnimationFrame(step);};animation=requestAnimationFrame(step);
 }
-const comparison=studio.querySelector('[data-compact-wick]');
 function sync(next,instant=false){
  const v=values();if(!v.length||!v.diameter||!shapes[v.wick])return;
- comparison.hidden=next!=='wick'||v.wick!=='two-beat-isis';
- if(comparison.hidden)comparison.setAttribute('aria-pressed','false');
- v.compact=comparison.getAttribute('aria-pressed')==='true';
  const key=JSON.stringify(v),changed=key!==signature;
  if(changed){model=build(v);signature=key;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,model.vertices,gl.STATIC_DRAW);}
  focus(next,instant);
 }
-comparison.addEventListener('click',()=>{
- comparison.setAttribute('aria-pressed',String(comparison.getAttribute('aria-pressed')!=='true'));
- sync('wick',true);
-});
-function fail(){comparison.hidden=true;ready=false;cancelAnimationFrame(animation);canvas.hidden=true;help.hidden=true;fallback.hidden=false;}
+function fail(){ready=false;cancelAnimationFrame(animation);canvas.hidden=true;help.hidden=true;fallback.hidden=false;}
 try{init();canvas.hidden=false;fallback.hidden=true;help.hidden=false;ready=true;sync('full',true);}catch(e){console.warn('Contact Staff 3D fallback:',e);fail();return;}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail();});
 studio.addEventListener('staff:view',e=>{if(ready)try{sync(e.detail.view,e.detail.instant);}catch(error){console.warn('Staff 3D:',error);fail();}});
