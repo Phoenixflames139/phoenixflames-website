@@ -35,7 +35,8 @@ function build(v){
   }
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
- const shaftEnd=L/2-(v.wick==='two-beat-isis'?W:0);
+ const ropeCount={'two-beat-isis':2,'three-beat-crown-sinnet':3}[v.wick];
+ const shaftEnd=L/2-(ropeCount?W:0);
  cylinder(-shaftEnd,shaftEnd,r,colors.metal,0);
  // Cosmetic insulation sleeve between each wick and the center grip.
  // Illustrative material appearance only, not a thermal specification.
@@ -54,17 +55,18 @@ function build(v){
     const rr=r+(R-r)*q/5;
     tube(sample(48,t=>local(end*(W/2-.03),rr*Math.cos(t*TAU),rr*Math.sin(t*TAU))),.095,cloth.map(v=>v*.82),1,6);
    }
-  }else if(kind==='two-beat-isis'){
-   const flax=[.91,.80,.58], rope=R*.43;
+  }else if(ropeCount){
+   const flax=[.91,.80,.58], rope=R*(ropeCount===2?.43:.34);
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
    // An opaque textile underlay fills the recesses between the raised folds.
    const profile=[[base-rope*.86,r+.20],[base-rope*.52,R*.69],[base,R*.79],
     [tip,R*.77],[tip+rope*.72,R*.60],[tip+rope*1.15,R*.12]];
    tube(profile.map(([u])=>local(u,0,0)),t=>profile[Math.round(t*(profile.length-1))][1],
     flax.map(channel=>channel*.82),6,40);
-   for(const hand of [-1,1]){
-    const twist=1.85*TAU,phase=hand===1?0:Math.PI/2;
-    const ringRadius=t=>R*(.655+hand*.16*Math.sin(2*t*twist));
+   for(let strand=0;strand<ropeCount;strand++){
+    const hand=strand%2===0?-1:1;
+    const twist=1.85*TAU,phase=(ropeCount-1-strand)*Math.PI/ropeCount;
+    const ringRadius=t=>R*(.655+hand*.16*Math.sin(2*t*twist+(ropeCount===3?2*phase:0)));
     const point=(u,angle,rad)=>local(u,rad*Math.cos(angle),rad*Math.sin(angle));
     const run=(t,offset)=>point(base+(tip-base)*t,phase+hand*twist*t+offset,ringRadius(t));
     const path=sample(96,t=>run(t,0));
@@ -90,7 +92,7 @@ function build(v){
      return local(q[0]*W/(R*2),q[1],q[2]);}),R*.165,cloth,1,12);
    }
   }else{
-   const n=kind==='three-beat-crown-sinnet'?3:2,turns=kind==='dna-rapture'?2.15:kind==='three-beat-crown-sinnet'?1.65:1.55,thick=R*(n===3?.29:.34),mid=R-thick;
+   const n=2,turns=2.15,thick=R*.34,mid=R-thick;
    tube([local(-W/2+thick,0,0),local(W/2-thick,0,0)],R*.56,cloth.map(v=>v*.78),1,24);
    for(const hand of [-1,1])for(let j=0;j<n;j++){
     const phase=j*TAU/n+(hand===1?Math.PI/n:0);
