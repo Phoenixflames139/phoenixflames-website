@@ -7,7 +7,7 @@ const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const colors={metal:[.47,.49,.51],black:[.12,.13,.14],grey:[.33,.35,.36],brown:[.42,.25,.13],wick:[.82,.70,.42]};
-const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[18.3,5.9],'dna-rapture':[20.4,5.1],'monkey-fist':[12.6,6.3],'sushi-roll':[16.1,5.3]};
+const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[17.4,3.8],'dna-rapture':[20.4,5.1],'monkey-fist':[9.8,6.1],'sushi-roll':[16.1,5.3]};
 function build(v){
  const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
  const put=(p,n,u,w,c,m)=>data.push(...p,...n,u,w,...c,m);
@@ -36,7 +36,7 @@ function build(v){
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
  const ropeCount={'two-beat-isis':2,'three-beat-crown-sinnet':3}[v.wick];
- const shaftEnd=L/2-(ropeCount?W:0);
+ const shaftEnd=L/2-(v.wick==='sushi-roll'?0:W);
  cylinder(-shaftEnd,shaftEnd,r,colors.metal,0);
  // Cosmetic insulation sleeve between each wick and the center grip.
  // Illustrative material appearance only, not a thermal specification.
@@ -55,20 +55,25 @@ function build(v){
     const rr=r+(R-r)*q/5;
     tube(sample(48,t=>local(end*(W/2-.03),rr*Math.cos(t*TAU),rr*Math.sin(t*TAU))),.095,cloth.map(v=>v*.82),1,6);
    }
-  }else if(ropeCount){
-   const flax=[.91,.80,.58], rope=R*(ropeCount===2?.43:.34);
+  }else if(ropeCount||kind==='dna-rapture'){
+   const dna=kind==='dna-rapture', crown=ropeCount===3;
+   const flax=[.91,.80,.58], rope=R*(dna?.39:crown?.36:.43);
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
    // An opaque textile underlay fills the recesses between the raised folds.
    const profile=[[base-rope*.86,r+.20],[base-rope*.52,R*.69],[base,R*.79],
     [tip,R*.77],[tip+rope*.72,R*.60],[tip+rope*1.15,R*.12]];
    tube(profile.map(([u])=>local(u,0,0)),t=>profile[Math.round(t*(profile.length-1))][1],
     flax.map(channel=>channel*.82),6,40);
-   for(let strand=0;strand<ropeCount;strand++){
+   for(let strand=0;strand<(dna?1:ropeCount);strand++){
     const hand=strand%2===0?-1:1;
-    const twist=1.85*TAU,phase=(ropeCount-1-strand)*Math.PI/ropeCount;
-    const ringRadius=t=>R*(.655+hand*.16*Math.sin(2*t*twist+(ropeCount===3?2*phase:0)));
+    const twist=(dna?2.45:crown?1.35:1.85)*TAU;
+    const phase=dna?.35:(ropeCount-1-strand)*Math.PI/ropeCount;
+    const ringRadius=t=>dna?R*.76:R*(.655+hand*.16*Math.sin(2*t*twist+(crown?2*phase:0)));
     const point=(u,angle,rad)=>local(u,rad*Math.cos(angle),rad*Math.sin(angle));
-    const run=(t,offset)=>point(base+(tip-base)*t,phase+hand*twist*t+offset,ringRadius(t));
+    const run=(t,offset)=>{
+     const fold=crown?.65*rope*Math.sin(6*twist*t+phase)*Math.sin(Math.PI*t):0;
+     return point(base+(tip-base)*t+fold,phase+hand*twist*t+offset,ringRadius(t));
+    };
     const path=sample(96,t=>run(t,0));
     // Fold the same strand over the crown and return along the opposite face.
     const tipAngle=phase+hand*twist;
@@ -84,19 +89,22 @@ function build(v){
     tube(path,rope,flax.map(channel=>channel*(hand===1?1:.96)),6,16,true);
    }
   }else if(kind==='monkey-fist'){
-   tube(sample(28,t=>local(-W/2+.14+(W-.28)*t,0,0)),t=>Math.max(.18,R*.76*Math.sin(Math.PI*t)**.65),cloth.map(v=>v*.85),1,28);
-   for(let axis=0;axis<3;axis++)for(let j=-1;j<=1;j++){
-    const offset=j*R*.32,rr=R*.78*Math.sqrt(1-(offset/R)**2);
-    tube(sample(64,t=>{const a=t*TAU,lift=1+.09*Math.sin(4*a+axis*1.7+j*.5);
-     const p=[offset,rr*lift*Math.cos(a),rr*lift*Math.sin(a)],q=axis===0?p:axis===1?[p[1],p[0],p[2]]:[p[1],p[2],p[0]];
-     return local(q[0]*W/(R*2),q[1],q[2]);}),R*.165,cloth,1,12);
-   }
-  }else{
-   const n=2,turns=2.15,thick=R*.34,mid=R-thick;
-   tube([local(-W/2+thick,0,0),local(W/2-thick,0,0)],R*.56,cloth.map(v=>v*.78),1,24);
-   for(const hand of [-1,1])for(let j=0;j<n;j++){
-    const phase=j*TAU/n+(hand===1?Math.PI/n:0);
-    tube(sample(80,t=>{const a=hand*turns*t*TAU+phase,interlace=Math.cos(n*(2*hand*turns*t*TAU+phase)+(hand===1?0:Math.PI)),rr=(mid+thick*.28*interlace)*(.82+.18*Math.sin(Math.PI*t));return local(-W/2+thick+(W-2*thick)*t,rr*Math.cos(a),rr*Math.sin(a));}),thick,cloth.map(v=>v*(hand===1?1:.94)),1,12);
+   const flax=[.90,.80,.61], ball=W/2, rope=ball*.18;
+   // Rounded textile surface behind three mutually perpendicular groups of turns.
+   const core=ball*.82;
+   tube(sample(32,t=>local(-core*Math.cos(Math.PI*t),0,0)),
+    t=>Math.max(.01,core*Math.sin(Math.PI*t)),flax.map(c=>c*.86),6,40);
+   for(let axis=0;axis<3;axis++)for(let row=-1;row<=1;row++){
+    const offset=row*rope*1.72;
+    const points=sample(96,t=>{
+     const angle=t*TAU,depth=.82+.095*Math.cos(2*angle);
+     const radius=Math.sqrt((ball*depth)**2-offset**2);
+     const xyz=[offset,radius*Math.cos(angle),radius*Math.sin(angle)];
+     const u=xyz[axis],y=xyz[(axis+1)%3],z=xyz[(axis+2)%3];
+     // Tilt the bundles so their over-under junction is visible from the side.
+     return local(.92*u-.392*y,.392*u+.92*y,z);
+    });
+    tube(points,rope,flax,6,16,true);
    }
   }
  }

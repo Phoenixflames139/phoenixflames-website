@@ -19,9 +19,9 @@
       ],
       wick: [
         {value:'two-beat-isis',label:'Two Beat Isis',visualWidth:76,visualHeight:42.5,surcharge:0},
-        {value:'three-beat-crown-sinnet',label:'Three Beat Crown Sinnet',visualWidth:84,visualHeight:59.7,surcharge:null},
-        {value:'dna-rapture',label:'DNA Rapture',visualWidth:94,visualHeight:48,surcharge:null},
-        {value:'monkey-fist',label:'Monkey Fist',visualWidth:58,visualHeight:58,surcharge:null},
+        {value:'three-beat-crown-sinnet',label:'Three Beat Crown Sinnet',visualWidth:84,visualHeight:41.4,surcharge:null},
+        {value:'dna-rapture',label:'DNA Wrapture',visualWidth:94,visualHeight:54.0,surcharge:null},
+        {value:'monkey-fist',label:'Monkey Fist',visualWidth:46,visualHeight:59,surcharge:null},
         {value:'sushi-roll',label:'Sushi Roll',visualWidth:74,visualHeight:49,surcharge:null}
       ]
     }
@@ -77,8 +77,8 @@
   }
   function attrs(node, object){for(const [k,v] of Object.entries(object))node.setAttribute(k,String(v));}
   // Original, illustrative SVG product assets; exact handmade knot geometry is not implied.
-  const renderedWicks = new Set(['two-beat-isis','three-beat-crown-sinnet']);
-  const wickAsset = kind => '/assets/wicks/'+kind+(renderedWicks.has(kind)?'.webp?v=1':'.svg?v=1');
+  const renderedWicks = new Set(['two-beat-isis','three-beat-crown-sinnet','monkey-fist','dna-rapture']);
+  const wickAsset = kind => '/assets/wicks/'+kind+(renderedWicks.has(kind)?'.webp?v=2':'.svg?v=1');
   function wickArt(kind){
     return '<image href="'+wickAsset(kind)+'" width="100" height="60" preserveAspectRatio="none"/>';
   }
