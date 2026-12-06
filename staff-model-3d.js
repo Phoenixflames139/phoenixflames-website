@@ -9,7 +9,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const colors={metal:[.47,.49,.51],black:[.12,.13,.14],grey:[.33,.35,.36],brown:[.42,.25,.13],wick:[.82,.70,.42]};
 const shapes={'two-beat-isis':[16.5,5.1],'three-beat-crown-sinnet':[18.3,5.9],'dna-rapture':[20.4,5.1],'monkey-fist':[12.6,6.3],'sushi-roll':[16.1,5.3]};
 function build(v){
- const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
+ const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=v.wick==='two-beat-isis'?(v.compact?[7.2,3.55]:[13.4,3.35]):shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
  const put=(p,n,u,w,c,m)=>data.push(...p,...n,u,w,...c,m);
  const sample=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
  function tube(path,rad,c,m,segments=12){
@@ -32,7 +32,8 @@ function build(v){
   }
  }
  const cylinder=(a,b,radius,c,m)=>tube([[a,0,0],[b,0,0]],radius,c,m,40);
- cylinder(-L/2,L/2,r,colors.metal,0);
+ const shaftEnd=L/2-(v.wick==='two-beat-isis'?W*.25:0);
+ cylinder(-shaftEnd,shaftEnd,r,colors.metal,0);
  // Cosmetic insulation sleeve between each wick and the center grip.
  // Illustrative material appearance only, not a thermal specification.
  const insulation=[.24,.25,.26];
@@ -49,6 +50,25 @@ function build(v){
    for(const end of [-1,1])for(let q=1;q<=4;q++){
     const rr=r+(R-r)*q/5;
     tube(sample(48,t=>local(end*(W/2-.03),rr*Math.cos(t*TAU),rr*Math.sin(t*TAU))),.095,cloth.map(v=>v*.82),1,6);
+   }
+  }else if(kind==='two-beat-isis'){
+   // Visual proportions traced from side, shoulder and end views of the two samples.
+   const rope=R*.32, turns=v.compact?.60:1.22;
+   const flax=[.91,.80,.58];
+   const start=-W/2+rope,end=W/2-rope;
+   for(const direction of [-1,1])for(let strand=0;strand<2;strand++){
+    const phase=strand*Math.PI;
+    const points=sample(96,t=>{
+     const sweep=t*turns*TAU;
+     const a=phase+direction*sweep;
+     const shoulder=1+(v.compact?.20:.09)*Math.exp(-((t-.10)**2)/.024);
+     const cap=Math.min(1,(1-t)/.18);
+     const crossing=direction*Math.cos(2*sweep);
+     const radial=R*(.62+.20*crossing)*shoulder*Math.sin(cap*Math.PI/2);
+     const tipOffset=rope*.34*(1-cap)*direction;
+     return local(start+(end-start)*t+tipOffset,radial*Math.cos(a),radial*Math.sin(a));
+    });
+    tube(points,rope,flax.map(v=>v*(direction>0?1:.95)),6,14);
    }
   }else if(kind==='monkey-fist'){
    tube(sample(28,t=>local(-W/2+.14+(W-.28)*t,0,0)),t=>Math.max(.18,R*.76*Math.sin(Math.PI*t)**.65),cloth.map(v=>v*.85),1,28);
@@ -71,7 +91,7 @@ function build(v){
 }
 let gl,program,buffer,locations;
 const vs='precision mediump float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aMaterial; uniform vec3 uTarget,uRight,uUp,uForward; uniform vec2 uScale; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 p=aPosition-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uForward)/240.0,1.0);vNormal=vec3(dot(aNormal,uRight),dot(aNormal,uUp),dot(aNormal,uForward));vUV=aUV;vColor=aColor;vMaterial=aMaterial;}';
-const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
+const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>5.5){float lane=vUV.y*5.0;float rib=cos(vUV.x*13.0+2.7*abs(fract(lane)-.5));float yarn=cos(lane*6.283);grain=.94+.085*rib+.045*yarn+.025*rib*yarn;}else if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');
@@ -102,13 +122,21 @@ function focus(next,instant=false){
  const apply=p=>{[center,span,yaw,pitch,zoom]=from.map((v,i)=>v+(to[i]-v)*p);draw();};
  if(instant||reduced){apply(1);return;}let start;const step=now=>{if(start===undefined)start=now;const t=Math.min(1,(now-start)/350);apply(1-(1-t)**3);if(t<1)animation=requestAnimationFrame(step);};animation=requestAnimationFrame(step);
 }
+const comparison=studio.querySelector('[data-compact-wick]');
 function sync(next,instant=false){
  const v=values();if(!v.length||!v.diameter||!shapes[v.wick])return;
+ comparison.hidden=next!=='wick'||v.wick!=='two-beat-isis';
+ if(comparison.hidden)comparison.setAttribute('aria-pressed','false');
+ v.compact=comparison.getAttribute('aria-pressed')==='true';
  const key=JSON.stringify(v),changed=key!==signature;
  if(changed){model=build(v);signature=key;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,model.vertices,gl.STATIC_DRAW);}
  focus(next,instant);
 }
-function fail(){ready=false;cancelAnimationFrame(animation);canvas.hidden=true;help.hidden=true;fallback.hidden=false;}
+comparison.addEventListener('click',()=>{
+ comparison.setAttribute('aria-pressed',String(comparison.getAttribute('aria-pressed')!=='true'));
+ sync('wick',true);
+});
+function fail(){comparison.hidden=true;ready=false;cancelAnimationFrame(animation);canvas.hidden=true;help.hidden=true;fallback.hidden=false;}
 try{init();canvas.hidden=false;fallback.hidden=true;help.hidden=false;ready=true;sync('full',true);}catch(e){console.warn('Contact Staff 3D fallback:',e);fail();return;}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail();});
 studio.addEventListener('staff:view',e=>{if(ready)try{sync(e.detail.view,e.detail.instant);}catch(error){console.warn('Staff 3D:',error);fail();}});
