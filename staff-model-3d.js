@@ -7,7 +7,7 @@ const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const colors={metal:[.47,.49,.51],black:[.12,.13,.14],grey:[.33,.35,.36],brown:[.42,.25,.13],wick:[.82,.70,.42]};
-const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[17.4,3.8],'dna-rapture':[20.4,5.1],'monkey-fist':[9.8,6.1],'sushi-roll':[16.1,5.3]};
+const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[22.5,3.8],'dna-rapture':[20.4,5.1],'monkey-fist':[9.8,6.1],'sushi-roll':[16.1,5.3]};
 function build(v){
  const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
  const put=(p,n,u,w,c,m)=>data.push(...p,...n,u,w,...c,m);
@@ -55,9 +55,34 @@ function build(v){
     const rr=r+(R-r)*q/5;
     tube(sample(48,t=>local(end*(W/2-.03),rr*Math.cos(t*TAU),rr*Math.sin(t*TAU))),.095,cloth.map(v=>v*.82),1,6);
    }
+   }else if(kind==='three-beat-crown-sinnet'){
+   const flax=[.91,.80,.58], cord=.36*R, shoulder=-W/2+cord, tip=W/2-1.6*cord;
+   const point=(u,a,radius)=>local(u,radius*Math.cos(a),radius*Math.sin(a));
+   // Six visible runs belong to three continuous, folded cords.
+   const run=(lane,t)=>{
+    const beat=TAU*7*t+lane*Math.PI;
+    const a=lane*TAU/6+1.02*TAU*t+.22*Math.sin(beat);
+    const radius=R*(.65+.10*Math.cos(beat)+.035*Math.exp(-32*t*t));
+    return point(shoulder+(tip-shoulder)*t,a,radius);
+   };
+   const profile=[[shoulder-cord*.84,r+.2],[shoulder,R*.70],[tip,R*.70],[tip+cord*.72,R*.53],[tip+cord*1.1,R*.09]];
+   tube(profile.map(([u])=>local(u,0,0)),t=>profile[Math.round(t*(profile.length-1))][1],flax.map(c=>c*.81),6,36);
+   for(let strand=0;strand<3;strand++){
+    const lane=2*strand, path=sample(132,t=>run(lane,t));
+    // Arch between neighbouring runs; both junctions disappear into the cloth.
+    const bridge=(end,t)=>{
+     const a=run(lane,end), b=run(lane+1,end);
+     const p=add(mul(a,1-t),mul(b,t)), arch=Math.sin(Math.PI*t);
+     p[0]+=side*(end?.62:-.48)*cord*arch;
+     if(end){p[1]*=1-.78*arch;p[2]*=1-.78*arch;}
+     return p;
+    };
+    path.push(...sample(20,t=>bridge(1,t)).slice(1),...sample(132,t=>run(lane+1,1-t)).slice(1),...sample(20,t=>bridge(0,1-t)).slice(1));
+    tube(path,cord,flax.map(c=>c*(1-.016*strand)),6,16,true);
+   }
   }else if(ropeCount||kind==='dna-rapture'){
-   const dna=kind==='dna-rapture', crown=ropeCount===3;
-   const flax=[.91,.80,.58], rope=R*(dna?.39:crown?.36:.43);
+   const dna=kind==='dna-rapture';
+   const flax=[.91,.80,.58], rope=R*(dna?.39:.43);
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
    // An opaque textile underlay fills the recesses between the raised folds.
    const profile=[[base-rope*.86,r+.20],[base-rope*.52,R*.69],[base,R*.79],
@@ -66,13 +91,12 @@ function build(v){
     flax.map(channel=>channel*.82),6,40);
    for(let strand=0;strand<(dna?1:ropeCount);strand++){
     const hand=strand%2===0?-1:1;
-    const twist=(dna?2.45:crown?1.35:1.85)*TAU;
+    const twist=(dna?2.45:1.85)*TAU;
     const phase=dna?.35:(ropeCount-1-strand)*Math.PI/ropeCount;
-    const ringRadius=t=>dna?R*.76:R*(.655+hand*.16*Math.sin(2*t*twist+(crown?2*phase:0)));
+    const ringRadius=t=>dna?R*.76:R*(.655+hand*.16*Math.sin(2*t*twist));
     const point=(u,angle,rad)=>local(u,rad*Math.cos(angle),rad*Math.sin(angle));
     const run=(t,offset)=>{
-     const fold=crown?.65*rope*Math.sin(6*twist*t+phase)*Math.sin(Math.PI*t):0;
-     return point(base+(tip-base)*t+fold,phase+hand*twist*t+offset,ringRadius(t));
+     return point(base+(tip-base)*t,phase+hand*twist*t+offset,ringRadius(t));
     };
     const path=sample(96,t=>run(t,0));
     // Fold the same strand over the crown and return along the opposite face.
