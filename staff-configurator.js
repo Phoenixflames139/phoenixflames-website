@@ -16,7 +16,7 @@
         {value:'medium',label:T('Mittel','Medium'),core:32},
         {value:'heavy',label:T('Schwer','Heavy'),core:50}
       ],
-      length: ['140','150','160','170','180'].map(value => ({value, label:value+' cm', surcharge:Number(value)<=150?0:null})),
+      length: ['140','150','160'].map(value => ({value, label:value+' cm', surcharge:Number(value)<=150?0:null})),
       diameter: [{value:'20',label:'20 × 2 mm',surcharge:0}],
       grip: [
         {value:'goat',label:'GOAT Grip',color:'#252729',highlight:'#777a7b',visualThickness:6,pattern:'staff-grip-goat',surcharge:0},
