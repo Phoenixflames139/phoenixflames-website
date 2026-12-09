@@ -8,8 +8,14 @@
   const T = (g,e) => de ? g : e;
   const catalogue = {
     basePrice: 150,
-    standard: { length: '150', diameter: '20', grip: 'goat', wick: 'two-beat-isis' },
+    standard: { length: '150', diameter: '20', grip: 'goat', wick: 'two-beat-isis', weight: 'unspecified' },
     options: {
+      weight: [
+        {value:'unspecified',label:T('Keine Präferenz','No preference')},
+        {value:'light',label:T('Leicht','Light'),core:18},
+        {value:'medium',label:T('Mittel','Medium'),core:32},
+        {value:'heavy',label:T('Schwer','Heavy'),core:50}
+      ],
       length: ['140','150','160','170','180'].map(value => ({value, label:value+' cm', surcharge:Number(value)<=150?0:null})),
       diameter: [{value:'20',label:'20 × 2 mm',surcharge:0}],
       grip: [
@@ -29,11 +35,11 @@
   const keys = Object.keys(catalogue.standard);
   const editableKeys = keys.filter(k => k !== 'diameter');
   const option = (key,value) => catalogue.options[key].find(o => o.value === value);
-  const label = {length:T('Stablänge','Staff length'),diameter:T('Durchmesser','Diameter'),grip:'Grip',wick:'Wick'};
+  const label = {length:T('Stablänge','Staff length'),diameter:T('Durchmesser','Diameter'),grip:'Grip',wick:'Wick',weight:T('Gewichtswunsch','Weight preference')};
   const validConfig = values => keys.every(k => !!option(k,values[k]));
-  const isStandard = values => keys.every(k => values[k] === catalogue.standard[k]);
+  const isStandard = values => keys.every(k => k==='weight' || values[k] === catalogue.standard[k]);
   function priceFor(values){
-    const costs=keys.map(k=>option(k,values[k]).surcharge);
+    const costs=keys.filter(k=>k!=='weight').map(k=>option(k,values[k]).surcharge);
     if (!Number.isFinite(catalogue.basePrice) || costs.some(n=>!Number.isFinite(n))) return null;
     return catalogue.basePrice + costs.reduce((a,b)=>a+b,0);
   }
@@ -52,7 +58,7 @@
   if (booking) {
     const params=new URLSearchParams(location.search);
     if(params.get('tool')!=='contact-staff')return;
-    const values=Object.fromEntries(keys.map(k=>[k,params.get(k)]));
+    const values=Object.fromEntries(keys.map(k=>[k,params.get(k) ?? (k==='weight'?catalogue.standard.weight:null)]));
     if(!validConfig(values))return;
     const type=booking.querySelector('#request-type'), message=booking.querySelector('#message');
     if(type)type.value='Fire Tool';
@@ -137,6 +143,10 @@
     frame=requestAnimationFrame(animate);
   }
   function update(instant=false){
+    const core=option('weight',values.weight).core;
+    const diagram=studio.querySelector('[data-core-diagram]');
+    diagram.hidden=!core;
+    if(core)diagram.style.setProperty('--core-length',core+'%');
     renderModel();
     setView(view,instant);
     const standard=isStandard(values);
@@ -149,7 +159,7 @@
     request.removeAttribute('aria-disabled');
   }
   for(const key of editableKeys){
-    const target=key==='length'?'full':key;
+    const target=(key==='length'||key==='weight')?'full':key;
     controls[key].addEventListener('focus',()=>setView(target));
     controls[key].addEventListener('pointerdown',()=>setView(target));
     controls[key].addEventListener('change',()=>{if(!option(key,controls[key].value))return;values[key]=controls[key].value;view=target;update();});
