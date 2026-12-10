@@ -7,7 +7,7 @@ const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const colors={metal:[.47,.49,.51],black:[.12,.13,.14],grey:[.33,.35,.36],brown:[.42,.25,.13],wick:[.82,.70,.42]};
-const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[22.5,3.8],'dna-rapture':[20.4,5.1],'monkey-fist':[9.8,6.1],'sushi-roll':[16.1,5.3]};
+const shapes={'two-beat-isis':[13.4,3.35],'three-beat-crown-sinnet':[22.5,3.8],'dna-rapture':[12.8,3.2],'monkey-fist':[9.8,6.1],'sushi-roll':[16.1,5.3]};
 function build(v){
  const data=[],L=Number(v.length),r=Number(v.diameter)/20,[W,baseR]=shapes[v.wick],R=baseR*Number(v.diameter)/25,cloth=colors.wick;
  const put=(p,n,u,w,c,m)=>data.push(...p,...n,u,w,...c,m);
@@ -80,20 +80,38 @@ function build(v){
     path.push(...sample(20,t=>bridge(1,t)).slice(1),...sample(132,t=>run(lane+1,1-t)).slice(1),...sample(20,t=>bridge(0,1-t)).slice(1));
     tube(path,cord,flax.map(c=>c*(1-.016*strand)),6,16,true);
    }
-  }else if(ropeCount||kind==='dna-rapture'){
-   const dna=kind==='dna-rapture';
-   const flax=[.91,.80,.58], rope=R*(dna?.39:.43);
+  }else if(kind==='dna-rapture'){
+   const flax=[.91,.80,.58], cord=R*.32;
+   const base=-W/2+cord*1.35, tip=W/2-cord*2.15;
+   const radius=t=>R*(.73-.09*t-.24*t**4);
+   const point=(u,a,d)=>local(u,d*Math.cos(a),d*Math.sin(a));
+   // A prominent diagonal crosses a denser bed of transverse turns.
+   const angle=t=>.65+TAU*(2.62*t+.075*Math.sin(TAU*t));
+   const outer=sample(132,t=>point(base+(tip-base)*t,angle(t),radius(t)));
+   const innerRadius=t=>radius(t)*.67;
+   const inner=sample(180,t=>point(base+(tip-base)*t,angle(1)+Math.PI+TAU*6*(1-t),innerRadius(t)));
+   const arch=sample(32,t=>point(tip+cord*1.12*Math.sin(Math.PI*t),angle(1),
+    Math.cos(Math.PI*t)*(radius(1)*(1-t)+innerRadius(1)*t)));
+   const startAngle=angle(1)+Math.PI;
+   const shoulder=sample(40,t=>point(base-cord*.33*Math.sin(Math.PI*t),
+    startAngle+t*(angle(0)+3*TAU-startAngle),innerRadius(0)+(radius(0)-innerRadius(0))*t));
+   const path=outer.concat(arch.slice(1),inner.reverse().slice(1),shoulder.slice(1));
+   path[path.length-1]=path[0];
+   tube(sample(24,t=>local(base+(tip-base)*t,0,0)),t=>innerRadius(t),flax.map(c=>c*.88),6,32);
+   tube(path,cord,flax,6,16,true);
+  }else if(ropeCount){
+   const flax=[.91,.80,.58], rope=R*.43;
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
    // An opaque textile underlay fills the recesses between the raised folds.
    const profile=[[base-rope*.86,r+.20],[base-rope*.52,R*.69],[base,R*.79],
     [tip,R*.77],[tip+rope*.72,R*.60],[tip+rope*1.15,R*.12]];
    tube(profile.map(([u])=>local(u,0,0)),t=>profile[Math.round(t*(profile.length-1))][1],
     flax.map(channel=>channel*.82),6,40);
-   for(let strand=0;strand<(dna?1:ropeCount);strand++){
+   for(let strand=0;strand<ropeCount;strand++){
     const hand=strand%2===0?-1:1;
-    const twist=(dna?2.45:1.85)*TAU;
-    const phase=dna?.35:(ropeCount-1-strand)*Math.PI/ropeCount;
-    const ringRadius=t=>dna?R*.76:R*(.655+hand*.16*Math.sin(2*t*twist));
+    const twist=1.85*TAU;
+    const phase=(ropeCount-1-strand)*Math.PI/ropeCount;
+    const ringRadius=t=>R*(.655+hand*.16*Math.sin(2*t*twist));
     const point=(u,angle,rad)=>local(u,rad*Math.cos(angle),rad*Math.sin(angle));
     const run=(t,offset)=>{
      return point(base+(tip-base)*t,phase+hand*twist*t+offset,ringRadius(t));
