@@ -81,24 +81,35 @@ function build(v){
     tube(path,cord,flax.map(c=>c*(1-.016*strand)),6,16,true);
    }
   }else if(kind==='dna-rapture'){
-   const flax=[.91,.80,.58], cord=R*.32;
-   const base=-W/2+cord*1.35, tip=W/2-cord*2.15;
-   const radius=t=>R*(.73-.09*t-.24*t**4);
+   const cord=R*.34, base=-W/2+cord*1.35, tip=W/2-cord*2.15;
+   const width=t=>R*(1-.09*t-.24*t**4);
    const point=(u,a,d)=>local(u,d*Math.cos(a),d*Math.sin(a));
-   // A prominent diagonal crosses a denser bed of transverse turns.
-   const angle=t=>.65+TAU*(2.62*t+.075*Math.sin(TAU*t));
-   const outer=sample(132,t=>point(base+(tip-base)*t,angle(t),radius(t)));
-   const innerRadius=t=>radius(t)*.67;
-   const inner=sample(180,t=>point(base+(tip-base)*t,angle(1)+Math.PI+TAU*6*(1-t),innerRadius(t)));
-   const arch=sample(32,t=>point(tip+cord*1.12*Math.sin(Math.PI*t),angle(1),
-    Math.cos(Math.PI*t)*(radius(1)*(1-t)+innerRadius(1)*t)));
-   const startAngle=angle(1)+Math.PI;
-   const shoulder=sample(40,t=>point(base-cord*.33*Math.sin(Math.PI*t),
-    startAngle+t*(angle(0)+3*TAU-startAngle),innerRadius(0)+(radius(0)-innerRadius(0))*t));
-   const path=outer.concat(arch.slice(1),inner.reverse().slice(1),shoulder.slice(1));
+   // Each half knot has a transverse bar and a raised elbow. The line
+   // of elbows advances around the staff as the rows turn together.
+   const rows=7;
+   function strand(t,hand){
+    const beat=rows*Math.PI*t;
+    const frame=.6+1.18*TAU*t;
+    const sweep=beat+.44*Math.sin(2*beat);
+    const depth=width(t)*.62+hand*cord*.80*Math.cos(beat);
+    const u=base+(tip-base)*t-.42*cord*Math.sin(2*beat);
+    return point(u,frame+hand*sweep,depth);
+   }
+   const path=sample(224,t=>strand(t,1));
+   function fold(end,t){
+    const a=strand(end,end?1:-1), b=strand(end,end?-1:1);
+    const bow=Math.sin(Math.PI*t), p=add(mul(a,1-t),mul(b,t));
+    const angle=.6+end*(1.18*TAU+rows*Math.PI);
+    p[0]+=side*(end?1.12:-.33)*cord*bow;
+    p[1]-=Math.cos(angle)*bow*cord*(end?1.7:.34);
+    p[2]-=Math.sin(angle)*bow*cord*(end?1.7:.34);
+    return p;
+   }
+   path.push(...sample(24,t=>fold(1,t)).slice(1),...sample(224,t=>strand(1-t,-1)).slice(1),
+    ...sample(24,t=>fold(0,t)).slice(1));
    path[path.length-1]=path[0];
-   tube(sample(24,t=>local(base+(tip-base)*t,0,0)),t=>innerRadius(t),flax.map(c=>c*.88),6,32);
-   tube(path,cord,flax,6,16,true);
+   tube(sample(24,t=>local(base+(tip-base)*t,0,0)),t=>width(t)*.42,[.80,.69,.50],6,32);
+   tube(path,cord,[.91,.80,.58],6,16,true);
   }else if(ropeCount){
    const flax=[.91,.80,.58], rope=R*.43;
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
