@@ -81,35 +81,36 @@ function build(v){
     tube(path,cord,flax.map(c=>c*(1-.016*strand)),6,16,true);
    }
   }else if(kind==='dna-rapture'){
-   const cord=R*.34, base=-W/2+cord*1.35, tip=W/2-cord*2.15;
-   const width=t=>R*(1-.09*t-.24*t**4);
+   const cord=R*.32, base=-W/2+cord*1.12, tip=W/2-cord*1.96;
+   const bodyRadius=t=>R*(.61-.04*t-.24*t**5);
    const point=(u,a,d)=>local(u,d*Math.cos(a),d*Math.sin(a));
-   // Each half knot has a transverse bar and a raised elbow. The line
-   // of elbows advances around the staff as the rows turn together.
-   const rows=7;
-   function strand(t,hand){
-    const beat=rows*Math.PI*t;
-    const frame=.6+1.18*TAU*t;
-    const sweep=beat+.44*Math.sin(2*beat);
-    const depth=width(t)*.62+hand*cord*.80*Math.cos(beat);
-    const u=base+(tip-base)*t-.42*cord*Math.sin(2*beat);
-    return point(u,frame+hand*sweep,depth);
+   // In each row a broad turn meets a shorter bight at the rotating seam.
+   // Their paths exchange radial depth twice as they pass around each other.
+   const rows=10, seam=t=>1.35+TAU*(2.5*t+.025*Math.sin(TAU*t));
+   function run(t,bar){
+    const cycle=TAU*rows*t;
+    const tuck=Math.cos(cycle);
+    const bend=Math.sin(cycle);
+    const angle=seam(t)-(bar?cycle:0)+(bar?.60:.48)*bend;
+    const depth=bodyRadius(t)+cord*(bar?-.63*tuck:.28+.69*tuck);
+    const u=base+(tip-base)*t+cord*(bar?-.52:.41)*bend;
+    return point(u,angle,depth);
    }
-   const path=sample(224,t=>strand(t,1));
-   function fold(end,t){
-    const a=strand(end,end?1:-1), b=strand(end,end?-1:1);
-    const bow=Math.sin(Math.PI*t), p=add(mul(a,1-t),mul(b,t));
-    const angle=.6+end*(1.18*TAU+rows*Math.PI);
-    p[0]+=side*(end?1.12:-.33)*cord*bow;
-    p[1]-=Math.cos(angle)*bow*cord*(end?1.7:.34);
-    p[2]-=Math.sin(angle)*bow*cord*(end?1.7:.34);
+   function turn(end,t){
+    const a=run(end,end===0), b=run(end,end===1);
+    const p=add(mul(a,1-t),mul(b,t)), bow=Math.sin(Math.PI*t);
+    const angle=seam(end);
+    p[0]+=side*(end?.93:-.96)*cord*bow;
+    p[1]-=Math.cos(angle)*bow*cord*(end?1.8:.35);
+    p[2]-=Math.sin(angle)*bow*cord*(end?1.8:.35);
     return p;
    }
-   path.push(...sample(24,t=>fold(1,t)).slice(1),...sample(224,t=>strand(1-t,-1)).slice(1),
-    ...sample(24,t=>fold(0,t)).slice(1));
+   const path=sample(224,t=>run(t,false));
+   path.push(...sample(32,t=>turn(1,t)).slice(1),...sample(280,t=>run(1-t,true)).slice(1),
+    ...sample(32,t=>turn(0,t)).slice(1));
    path[path.length-1]=path[0];
-   tube(sample(24,t=>local(base+(tip-base)*t,0,0)),t=>width(t)*.42,[.80,.69,.50],6,32);
-   tube(path,cord,[.91,.80,.58],6,16,true);
+   tube(sample(32,t=>local(base+(tip-base)*t,0,0)),t=>bodyRadius(t)*.84,[.82,.71,.51],6,36);
+   tube(path,cord,[.91,.80,.58],6,18,true);
   }else if(ropeCount){
    const flax=[.91,.80,.58], rope=R*.43;
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
