@@ -81,36 +81,36 @@ function build(v){
     tube(path,cord,flax.map(c=>c*(1-.016*strand)),6,16,true);
    }
   }else if(kind==='dna-rapture'){
-   const cord=R*.32, base=-W/2+cord*1.12, tip=W/2-cord*1.96;
-   const bodyRadius=t=>R*(.61-.04*t-.24*t**5);
-   const point=(u,a,d)=>local(u,d*Math.cos(a),d*Math.sin(a));
-   // In each row a broad turn meets a shorter bight at the rotating seam.
-   // Their paths exchange radial depth twice as they pass around each other.
-   const rows=10, seam=t=>1.35+TAU*(2.5*t+.025*Math.sin(TAU*t));
-   function run(t,bar){
-    const cycle=TAU*rows*t;
-    const tuck=Math.cos(cycle);
-    const bend=Math.sin(cycle);
-    const angle=seam(t)-(bar?cycle:0)+(bar?.60:.48)*bend;
-    const depth=bodyRadius(t)+cord*(bar?-.63*tuck:.28+.69*tuck);
-    const u=base+(tip-base)*t+cord*(bar?-.52:.41)*bend;
-    return point(u,angle,depth);
+   const cord=R*.31, base=-W/2+cord*1.35, tip=W/2-cord*1.9;
+   const rows=8, pitch=(tip-base)/rows, advance=TAU*2.35/rows;
+   // Trace a transverse wrap, fold back over its neighbour, then tuck
+   // below the next raised shoulder. Coordinates are axial, angular, radial.
+   const guides=[[0,0,.62],[.06,1.3,.57],[.12,2.9,.55],[.23,4.7,.58],
+    [.36,5.85,.64],[.60,6.42,.84],[1.13,6.63,.88],[1.37,6.31,.76],
+    [1.19,6.17,.54],[.91,6.48,.46]];
+   const count=guides.length;
+   function guide(index){
+    const row=Math.floor(index/count), [h,a,radius]=guides[(index%count+count)%count];
+    const t=(row+h)/rows, taper=1-.12*t-.28*Math.max(0,t)**5;
+    const angle=a+row*(TAU+advance)+advance*h+.65;
+    return local(base+t*(tip-base),R*radius*taper*Math.cos(angle),R*radius*taper*Math.sin(angle));
    }
-   function turn(end,t){
-    const a=run(end,end===0), b=run(end,end===1);
-    const p=add(mul(a,1-t),mul(b,t)), bow=Math.sin(Math.PI*t);
-    const angle=seam(end);
-    p[0]+=side*(end?.93:-.96)*cord*bow;
-    p[1]-=Math.cos(angle)*bow*cord*(end?1.8:.35);
-    p[2]-=Math.sin(angle)*bow*cord*(end?1.8:.35);
-    return p;
+   function curve(t){
+    const step=t*rows*count,i=Math.floor(step),f=step-i;
+    const [a,b,c,d]=[-1,0,1,2].map(n=>guide(i+n));
+    return b.map((v,k)=>v+.5*f*((c[k]-a[k])+f*((2*a[k]-5*v+4*c[k]-d[k])+f*(3*v-3*c[k]+d[k]-a[k]))));
    }
-   const path=sample(224,t=>run(t,false));
-   path.push(...sample(32,t=>turn(1,t)).slice(1),...sample(280,t=>run(1-t,true)).slice(1),
-    ...sample(32,t=>turn(0,t)).slice(1));
-   path[path.length-1]=path[0];
-   tube(sample(32,t=>local(base+(tip-base)*t,0,0)),t=>bodyRadius(t)*.84,[.82,.71,.51],6,36);
-   tube(path,cord,[.91,.80,.58],6,18,true);
+   const path=sample(rows*count*6,curve);
+   // Turn the visible ends into the textile body at either end of the wick.
+   for(const end of [0,1]){
+    const p=curve(end), turn=sample(24,t=>{
+     const angle=t*Math.PI*.65, radial=Math.cos(angle);
+     return [p[0]+side*(end?1:-1)*cord*.86*Math.sin(angle),p[1]*radial,p[2]*radial];
+    }).slice(1);
+    if(end)path.push(...turn);else path.unshift(...turn.reverse());
+   }
+   tube(sample(32,t=>local(base+pitch*t*rows,0,0)),t=>R*(.43-.12*t**4),[.80,.69,.50],6,36);
+   tube(path,cord,[.91,.80,.58],6,18);
   }else if(ropeCount){
    const flax=[.91,.80,.58], rope=R*.43;
    const base=-W/2+rope*1.03, tip=W/2-rope*1.95;
