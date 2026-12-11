@@ -186,7 +186,7 @@ function build(v){
 }
 let gl,program,buffer,locations,stickerTexture;
 const vs='precision mediump float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aMaterial; uniform vec3 uTarget,uRight,uUp,uForward; uniform vec2 uScale; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 p=aPosition-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uForward)/240.0,1.0);vNormal=vec3(dot(aNormal,uRight),dot(aNormal,uUp),dot(aNormal,uForward));vUV=aUV;vColor=aColor;vMaterial=aMaterial;}';
-const fs='precision mediump float; uniform sampler2D uSticker; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>7.5){gl_FragColor=vec4(texture2D(uSticker,vUV).rgb*(.69+.38*diffuse),1.0);return;}else if(vMaterial>6.5){grain=.92+.05*sin(vUV.x*100.0)*sin(vUV.y*102.0)+.025*cos(vUV.y*65.0);}else if(vMaterial>5.5){float lane=vUV.y*5.0;float rib=cos(vUV.x*13.0+2.7*abs(fract(lane)-.5));float yarn=cos(lane*6.283);grain=.94+.085*rib+.045*yarn+.025*rib*yarn;}else if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
+const fs='precision mediump float; uniform sampler2D uSticker; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>7.5){vec4 sticker=texture2D(uSticker,vUV);if(sticker.a<=.01)discard;gl_FragColor=vec4(sticker.rgb*(.69+.38*diffuse),sticker.a);return;}else if(vMaterial>6.5){grain=.92+.05*sin(vUV.x*100.0)*sin(vUV.y*102.0)+.025*cos(vUV.y*65.0);}else if(vMaterial>5.5){float lane=vUV.y*5.0;float rib=cos(vUV.x*13.0+2.7*abs(fract(lane)-.5));float yarn=cos(lane*6.283);grain=.94+.085*rib+.045*yarn+.025*rib*yarn;}else if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');
@@ -198,10 +198,11 @@ function init(){
  locations=Object.fromEntries(['uTarget','uRight','uUp','uForward','uScale'].map(n=>[n,gl.getUniformLocation(program,n)]));
  stickerTexture=gl.createTexture();
  gl.bindTexture(gl.TEXTURE_2D,stickerTexture);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([75,56,36,255]));
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,0]));
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
 let model,signature='',view='full',yaw=.16,pitch=.19,zoom=1,center=0,span=175,animation=0,ready=false;
@@ -238,7 +239,7 @@ stickerImage.onload=()=>{
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stickerImage);
  draw();
 };
-stickerImage.src='/LogoKlein.jpg';
+stickerImage.src='/LogoBird.png';
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail();});
 studio.addEventListener('staff:view',e=>{if(ready)try{sync(e.detail.view,e.detail.instant);}catch(error){console.warn('Staff 3D:',error);fail();}});
 const pointers=new Map();
