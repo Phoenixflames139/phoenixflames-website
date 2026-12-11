@@ -43,6 +43,26 @@
     if (!Number.isFinite(catalogue.basePrice) || costs.some(n=>!Number.isFinite(n))) return null;
     return catalogue.basePrice + costs.reduce((a,b)=>a+b,0);
   }
+  function dryWeightEstimate(values){
+    const lengthCm=Number(values.length);
+    // Reference build: 20 × 2 mm tube, 5 m of comparable 10 mm wick rope,
+    // a partial to full GOAT Grip roll and an allowance for fittings.
+    const tubeGrams=Math.PI*(1-.8**2)*lengthCm*2.7;
+    const woodVolume=Math.PI*.8**2*lengthCm;
+    // The preview shows this percentage of the shaft at each end.
+    const core=option('weight',values.weight).core;
+    const lowFill=(core??18)/50;
+    const highFill=(core??50)/50;
+    const low=tubeGrams+5*37+80+15+woodVolume*lowFill*.55;
+    const high=tubeGrams+5*44+105+35+woodVolume*highFill*.8;
+    const format=new Intl.NumberFormat(de?'de-DE':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const roundedKg=grams=>format.format(Math.round(grams/50)*.05);
+    const range=roundedKg(low)+'–'+roundedKg(high)+' kg';
+    const reference=values.grip!==catalogue.standard.grip||values.wick!==catalogue.standard.wick;
+    return reference
+      ?T('Richtwert mit GOAT Grip & Two Beat Isis, trocken: ','Dry estimate with GOAT Grip & Two Beat Isis: ')+range
+      :T('Geschätztes Trockengewicht: ca. ','Estimated dry weight: approx. ')+range;
+  }
   function inquiryText(values){
     return [
       T('Unverbindliche Anfrage – Contact Staff (Konfigurationsentwurf)','Non-binding inquiry – Contact Staff (configuration concept)'),
@@ -147,6 +167,7 @@
     const diagram=studio.querySelector('[data-core-diagram]');
     diagram.hidden=!core;
     if(core)diagram.style.setProperty('--core-length',core+'%');
+    studio.querySelector('[data-dry-weight]').textContent=dryWeightEstimate(values);
     renderModel();
     setView(view,instant);
     const standard=isStandard(values);

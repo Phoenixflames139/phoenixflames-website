@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/page-transitions.css?v=6">
   <script src="/page-transitions.js?v=6"></script>
   <link rel="stylesheet" href="/staff-configurator.css?v=7">
-  <script defer src="/staff-configurator.js?v=15"></script>
+  <script defer src="/staff-configurator.js?v=16"></script>
   <script defer src="/staff-model-3d.js?v=16"></script>
 </head>
 <body>
@@ -111,9 +111,10 @@
           <div class="staff-field"><label for="staff-length">Staff length</label><select id="staff-length" data-staff-option="length" aria-describedby="hint-length"></select><small id="hint-length">Standard length: 150 cm.</small></div>
           <div class="staff-field">
             <label for="staff-weight">Weight preference</label>
-            <select id="staff-weight" data-staff-option="weight" aria-describedby="hint-weight"></select>
-            <small id="hint-weight">Choose how heavy you’d like your staff to feel. We’ll agree the final weight with you.</small>
-            <div data-core-diagram hidden><small>Wooden core · schematic lengthwise view</small><div class="staff-core-track" aria-hidden="true"></div></div>
+            <select id="staff-weight" data-staff-option="weight" aria-describedby="hint-weight staff-dry-weight"></select>
+            <small id="hint-weight">How heavy would you like your staff to feel?</small>
+            <small id="staff-dry-weight" data-dry-weight aria-live="polite"></small>
+            <div data-core-diagram hidden><div class="staff-core-track" aria-hidden="true"></div></div>
           </div>
           <div class="staff-field"><span class="staff-field-title">Tube dimensions</span><span class="staff-fixed-value">20 × 2 mm</span><small>Other diameters on request.</small></div>
           <div class="staff-field"><label for="staff-grip">Grip</label><select id="staff-grip" data-staff-option="grip" aria-describedby="hint-grip"></select><small id="hint-grip">Choose GOAT Grip, Oscar Grip or Gora Grip. Textures are illustrative.</small></div>
