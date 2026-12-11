@@ -52,10 +52,10 @@ function build(v){
   for(const side of [-1,1]){
    const end=side*edge;
    cylinder(end-.38,end+.38,radius+.025,[.16,.16,.17],7);
-   // A half-wrap on the insulation, mirrored across the shaft midpoint.
+   // The bird faces its wick. The left decal faces forward and the right faces back.
    const stickerRadius=r+.215, start=edge+.43, width=3, segments=40;
    const sticker=(u,t)=>{
-    const angle=(t-.5)*Math.PI*1.04, n=[0,Math.sin(angle),Math.cos(angle)];
+    const angle=(t-.5)*Math.PI*1.04, n=[0,Math.sin(angle),-side*Math.cos(angle)];
     return [[side*(start+u*width),n[1]*stickerRadius,n[2]*stickerRadius],
      n,u,1-t,[.28,.21,.14],8];
    };
