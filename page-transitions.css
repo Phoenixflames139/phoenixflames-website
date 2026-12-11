@@ -1,81 +1,43 @@
-/* Phoenixflames | Organic paper burn v7
-   Irregular charred paper, natural warm embers and a brief ash reveal.
-   The shared burn contour is calculated in page-transitions.js. */
-
-html.pf-arriving::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  background: #090807;
-  pointer-events: none;
+/* Phoenixflames | Native paper burn v8. The new page is already rendered. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
 }
-html.pf-arriving.pf-ready::before { display: none; }
-
-.pf-transition {
-  --pf-hot: #ff7622;
-  --pf-gold: #ffdf91;
-  --pf-ember: #ffbd65;
-  position: fixed;
-  inset: 0;
-  z-index: 2147483001;
-  overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
+html.pf-native-burn::view-transition-group(root) {
+  animation: none;
+}
+html.pf-native-burn::view-transition-image-pair(root) {
   isolation: isolate;
 }
-.pf-transition.pf-burning,
-.pf-transition.pf-entering { visibility: visible; }
-.pf-transition.pf-burning { pointer-events: auto; }
-
-/* All destinations burn with natural orange fire; the glow varies subtly. */
-.pf-theme-workshops { --pf-ember: #d9b0ff; }
-.pf-theme-tools { --pf-ember: #ffd07a; }
-.pf-theme-gallery { --pf-ember: #ffe1a6; }
-.pf-theme-shows { --pf-ember: #ffae52; }
-
-.pf-burn-canvas {
-  position: absolute;
+html.pf-native-burn::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+  z-index: 0;
+}
+html.pf-native-burn::view-transition-old(root) {
+  animation: pf-native-paper-v8 1.05s linear both;
+  opacity: 1;
+  mix-blend-mode: normal;
+  z-index: 1;
+}
+.pf-native-edge {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+  z-index: 2147483001;
+  view-transition-name: pf-burn-edge;
 }
-
-/* The ash curtain is shown only on the arriving page, after the old
-   document has burned completely and the actual navigation has happened. */
-.pf-ash-veil { display: none; }
-.pf-entering .pf-ash-veil {
-  display: block;
-  position: absolute;
-  inset: -2%;
-  background:
-    radial-gradient(ellipse at 21% 88%, rgba(192, 80, 17, .35), transparent 32%),
-    radial-gradient(ellipse at 71% 41%, rgba(119, 56, 20, .14), transparent 43%),
-    repeating-radial-gradient(circle at 17% 74%, rgba(178, 92, 36, .045) 0px 1px, transparent 2px 18px),
-    linear-gradient(145deg, #1d120e, #070706 70%);
-  box-shadow: inset 0 0 130px #000;
-  animation: pf-ash-reveal .33s ease-out forwards;
-  will-change: opacity, transform;
+html.pf-native-burn::view-transition-group(pf-burn-edge) {
+  animation: none;
+  z-index: 2;
 }
-.pf-entering .pf-ash-veil::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 21% 88%, rgba(255, 145, 45, .36), transparent 26%);
-  opacity: .8;
-  animation: pf-afterglow .33s ease-out forwards;
+html.pf-native-burn::view-transition-new(pf-burn-edge) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-@keyframes pf-ash-reveal {
-  0% { opacity: 1; transform: scale(1); }
-  60% { opacity: .74; }
-  100% { opacity: 0; transform: scale(1.035); }
-}
-@keyframes pf-afterglow {
-  from { opacity: .8; }
-  to { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pf-transition,
-  html.pf-arriving::before { display: none !important; }
+html.pf-native-burn::view-transition-old(pf-burn-edge) {
+  display: none;
 }
