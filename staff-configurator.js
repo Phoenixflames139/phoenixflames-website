@@ -45,16 +45,20 @@
   }
   function dryWeightEstimate(values){
     const lengthCm=Number(values.length);
-    // Reference build: 20 × 2 mm tube, 5 m of comparable 10 mm wick rope,
-    // a partial to full GOAT Grip roll and an allowance for fittings.
+    // Reference build: 20 × 2 mm tube and a fitted beech core.
+    // 0.72 g/cm³ is the typical air-dry density of beech.
     const tubeGrams=Math.PI*(1-.8**2)*lengthCm*2.7;
-    const woodVolume=Math.PI*.8**2*lengthCm;
+    const fullCoreGrams=Math.PI*.8**2*lengthCm*.72;
+    // Juggling Calling lists 105 g per GOAT Grip roll, enough for
+    // 85–95 cm on diameters bracketing the 20 mm shaft.
+    const gripLengthCm=lengthCm*.48;
+    const goatRollGrams=105;
     // The preview shows this percentage of the shaft at each end.
     const core=option('weight',values.weight).core;
     const lowFill=(core??18)/50;
     const highFill=(core??50)/50;
-    const low=tubeGrams+5*37+80+15+woodVolume*lowFill*.55;
-    const high=tubeGrams+5*44+105+35+woodVolume*highFill*.8;
+    const low=tubeGrams+5*37+goatRollGrams*gripLengthCm/95+15+fullCoreGrams*lowFill;
+    const high=tubeGrams+5*44+goatRollGrams*gripLengthCm/85+35+fullCoreGrams*highFill;
     const format=new Intl.NumberFormat(de?'de-DE':'en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
     const roundedKg=grams=>format.format(Math.round(grams/50)*.05);
     const range=roundedKg(low)+'–'+roundedKg(high)+' kg';
