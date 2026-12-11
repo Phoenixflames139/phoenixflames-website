@@ -73,7 +73,7 @@
       T('Modell: ','Model: ') + (isStandard(values)?T('Standardmodell','Standard model'):'Custom Build'),
       ...keys.map(k=>label[k]+': '+option(k,values[k]).label),
       '',
-      T('Bitte bestätigt mir Machbarkeit, finale Spezifikationen und Preis.','Please confirm feasibility, final specifications and price.')
+      T('Bitte bestätigt mir Machbarkeit, finale Spezifikationen & Preis.','Please confirm feasibility, final specifications and price.')
     ].join('\n');
   }
   // Existing booking form: carry only known configuration values into the

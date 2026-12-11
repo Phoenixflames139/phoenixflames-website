@@ -15,7 +15,7 @@
     dialog.setAttribute('aria-labelledby', 'pf-notice-title');
     dialog.setAttribute('aria-describedby', 'pf-notice-copy');
     dialog.innerHTML = de
-      ? '<img src="/LogoBird.png" alt="" width="68" height="68"><p class="pf-notice-kicker">Phoenixflames · Work in progress</p><h2 id="pf-notice-title">Wir sind noch im Aufbau.</h2><p id="pf-notice-copy">Unsere Website wächst mit uns. Einige Inhalte werden nach und nach ergänzt. Du kannst dich bereits umsehen und uns wie gewohnt Anfragen senden.</p><form method="dialog"><button class="pf-notice-button" autofocus>Website entdecken</button></form>'
+      ? '<img src="/LogoBird.png" alt="" width="68" height="68"><p class="pf-notice-kicker">Phoenixflames · Work in progress</p><h2 id="pf-notice-title">Wir sind noch im Aufbau.</h2><p id="pf-notice-copy">Unsere Website wächst mit uns. Einige Inhalte werden nach &amp; nach ergänzt. Du kannst dich bereits umsehen &amp; uns wie gewohnt Anfragen senden.</p><form method="dialog"><button class="pf-notice-button" autofocus>Website entdecken</button></form>'
       : '<img src="/LogoBird.png" alt="" width="68" height="68"><p class="pf-notice-kicker">Phoenixflames · Work in progress</p><h2 id="pf-notice-title">Our website is still taking shape.</h2><p id="pf-notice-copy">Our website is growing with us. Some content will be added over time. Feel free to explore and send us inquiries as usual.</p><form method="dialog"><button class="pf-notice-button" autofocus>Explore the website</button></form>';
     dialog.addEventListener('close', () => dialog.remove(), {once:true});
     document.body.appendChild(dialog);
