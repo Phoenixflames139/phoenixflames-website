@@ -1,0 +1,35 @@
+/* Temporary, isolated site-wide development notice. */
+.pf-development-notice {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: clamp(24px, 6vw, 36px);
+  border: 1px solid rgba(243,179,61,.38);
+  border-radius: 20px;
+  color: #f4f4f4;
+  background: radial-gradient(ellipse at top, #282015 0%, #131211 50%, #0c0c0c 100%);
+  box-shadow: 0 24px 90px rgba(0,0,0,.7), 0 0 40px rgba(243,179,61,.06);
+  text-align: center;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+  color-scheme: dark;
+}
+.pf-development-notice:not([open]) { display: none; }
+.pf-development-notice::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px); }
+.pf-development-notice img { display: block; width: 68px; height: 68px; object-fit: contain; margin: 0 auto 15px; }
+.pf-development-notice .pf-notice-kicker { color: #f3b33d; font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 12px; }
+.pf-development-notice h2 { color: #f6e5c4; font-size: clamp(1.4rem, 5vw, 1.85rem); line-height: 1.2; margin: 0 0 14px; }
+.pf-development-notice #pf-notice-copy { color: #c9c4bc; font-size: .95rem; margin: 0 0 24px; }
+.pf-development-notice form { margin: 0; }
+.pf-development-notice .pf-notice-button {
+  display: block; width: 100%; min-height: 44px; padding: 11px 16px;
+  border: 1px solid #f3b33d; border-radius: 999px;
+  color: #111; background: #f3b33d; font: inherit; font-weight: 700; cursor: pointer;
+}
+.pf-development-notice .pf-notice-button:hover { background: #ffca64; }
+.pf-development-notice .pf-notice-button:focus-visible { outline: 2px solid #f6e5c4; outline-offset: 4px; }
