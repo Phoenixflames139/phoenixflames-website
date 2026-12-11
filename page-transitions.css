@@ -1,7 +1,6 @@
-/* Phoenixflames | Paper-burn page transitions v5
-   Ignite at the lower edge, char a growing hole in the ACTUAL outgoing page,
-   then reveal the next page through a thinning layer of ash.
-   The interactive masking and hand-drawn sparks are in page-transitions.js. */
+/* Phoenixflames | Organic paper burn v7
+   Irregular charred paper, natural warm embers and a brief ash reveal.
+   The shared burn contour is calculated in page-transitions.js. */
 
 html.pf-arriving::before {
   content: "";

@@ -1,7 +1,6 @@
-/* Phoenixflames | Paper burns into ash v5
-   Unlike a moving overlay, the EXISTING page develops a real transparent hole.
-   The clicked link is the ignition point. A small ignition grows into a scorched, irregular burn ring with sparks.
-   No third-party libraries; supports iPhone Safari, keyboard clicks and DE/EN. */
+/* Phoenixflames | Organic paper burn – realistic with a subtle golden glow.
+   The same irregular contour clips the outgoing DOM and renders its charred edge.
+   No external dependencies or media. */
 (() => {
   'use strict';
 
@@ -12,10 +11,10 @@
   const reduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const saveData = Boolean(navigator.connection && navigator.connection.saveData);
-  const maskSupported = window.CSS && typeof CSS.supports === 'function' &&
-    (CSS.supports('mask-image', 'radial-gradient(circle, transparent 20px, black 30px)') ||
-     CSS.supports('-webkit-mask-image', 'radial-gradient(circle, transparent 20px, black 30px)'));
-  const enabled = !reduced && !saveData && !!maskSupported &&
+  const clipSupported = window.CSS && typeof CSS.supports === 'function' &&
+    (CSS.supports('clip-path', 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%)') ||
+     CSS.supports('-webkit-clip-path', 'polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%)'));
+  const enabled = !reduced && !saveData && !!clipSupported &&
     typeof window.requestAnimationFrame === 'function';
 
   function readArrival() {
@@ -65,8 +64,8 @@
 
   function clearMasks() {
     for (const item of restoreMasks) {
-      item.node.style.maskImage = item.mask;
-      item.node.style.webkitMaskImage = item.webkitMask;
+      item.node.style.clipPath = item.clip;
+      item.node.style.webkitClipPath = item.webkitClip;
     }
     restoreMasks = [];
   }
@@ -82,7 +81,7 @@
   function maskSections() {
     const sections = Array.from(document.body.children).filter((node) => {
       if (!(node instanceof HTMLElement) ||
-          node.matches('script, style, .pf-transition')) return false;
+          node.matches('script, style, dialog, .pf-transition')) return false;
       const box = node.getBoundingClientRect();
       return box.width > 0 && box.height > 0 &&
         box.bottom > -60 && box.top < innerHeight + 60;
@@ -91,29 +90,24 @@
       const box = node.getBoundingClientRect();
       restoreMasks.push({
         node,
-        mask: node.style.maskImage,
-        webkitMask: node.style.webkitMaskImage
+        clip: node.style.clipPath,
+        webkitClip: node.style.webkitClipPath
       });
       return { node, box };
     });
   }
 
-  function setHole(sections, cx, cy, radius) {
-    const inner = Math.max(0, radius - 18);
-    const middle = Math.max(1, radius - 5);
-    const outer = Math.max(middle + 2, radius + 14);
-
+  // A connected, even-odd polygon: outer rectangle minus the burn contour.
+  // The connecting segment is traversed twice, so it adds no visible cut.
+  function setHole(sections, contour) {
     for (const { node, box } of sections) {
-      // CSS masks hide pixels within the burned hole. The untouched page is
-      // still the real page, not a screenshot or an opaque color overlay.
-      const x = Math.round(cx - box.left);
-      const y = Math.round(cy - box.top);
-      const mask = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, ' +
-        'transparent 0px, transparent ' + inner + 'px, ' +
-        'rgba(0,0,0,.22) ' + middle + 'px, ' +
-        '#000 ' + outer + 'px)';
-      node.style.maskImage = mask;
-      node.style.webkitMaskImage = mask;
+      const px = v => Math.round(v * 10) / 10 + 'px';
+      const inner = contour.map(p => px(p.x - box.left) + ' ' + px(p.y - box.top));
+      const outer = ['0px 0px', px(box.width)+' 0px', px(box.width)+' '+px(box.height),
+        '0px '+px(box.height), '0px 0px'];
+      const clip = 'polygon(evenodd, ' + outer.concat(inner, inner[0], outer[0]).join(',') + ')';
+      node.style.clipPath = clip;
+      node.style.webkitClipPath = clip;
     }
   }
 
@@ -129,103 +123,124 @@
     return { ctx, w, h };
   }
 
-  function edgeRadius(base, angle, seconds) {
-    const noise = Math.min(22, 3 + base * .047);
-    return base +
-      Math.sin(angle * 7 + .7 + seconds * 1.8) * noise * .45 +
-      Math.sin(angle * 17 - .6 - seconds * 2.4) * noise * .31 +
-      Math.sin(angle * 31 + .4 + seconds * 2) * noise * .18;
+  const TAU = Math.PI * 2;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+  // Stable lobes give the paper distinct areas that burn at different speeds.
+  // Fine irregularities are shared by the actual hole and its rendered edge.
+  function edgeRadius(base, a, seconds, seed) {
+    const broad = .075 * Math.sin(3*a + seed) + .043 * Math.sin(5*a - seed*.6)
+      + .028 * Math.cos(9*a + seed*1.7);
+    const fine = Math.min(20, base*.105) * (
+      .43*Math.sin(17*a+seed) + .28*Math.cos(29*a-seed*.8) +
+      .19*Math.sin(47*a+seed*2) + .10*Math.cos(71*a+seed));
+    const creep = Math.min(6, base*.025)*Math.sin(11*a + seconds*2.7 + seed);
+    return Math.max(.5, base*(1+broad)+fine+creep);
   }
 
-  function drawBurn(canvasState, cx, cy, r, elapsed) {
-    const { ctx, w, h } = canvasState;
-    ctx.clearRect(0, 0, w, h);
-    const seconds = elapsed / 1000;
+  function contourFor(cx, cy, radius, seconds, seed) {
+    const steps = 192;
+    return Array.from({length:steps}, (_, i) => {
+      const a=i/steps*TAU, d=edgeRadius(radius,a,seconds,seed);
+      return {x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,a,d};
+    });
+  }
 
-    // A small flame at the ignition point makes the beginning legible.
-    if (elapsed < 430) {
-      const strength = Math.min(1, elapsed / 140) * Math.min(1, (530 - elapsed) / 140);
-      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 95);
-      glow.addColorStop(0, 'rgba(255,220,128,' + (.40 * strength) + ')');
-      glow.addColorStop(.28, 'rgba(255,101,13,' + (.23 * strength) + ')');
-      glow.addColorStop(1, 'rgba(255,70,12,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(cx, cy, 95, 0, Math.PI * 2); ctx.fill();
+  function trace(ctx, points) {
+    points.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
+    ctx.closePath();
+  }
 
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.globalAlpha = strength * .92;
-      ctx.fillStyle = '#ff9a30';
-      ctx.shadowColor = '#ff5a12';
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.moveTo(-12, 10);
-      ctx.quadraticCurveTo(-22, -8, -4, -32 - Math.sin(seconds * 19) * 8);
-      ctx.quadraticCurveTo(5, -17, 13, -3);
-      ctx.quadraticCurveTo(20, 10, -12, 10);
-      ctx.fill();
-      ctx.fillStyle = '#fff1a0';
-      ctx.beginPath();
-      ctx.moveTo(-5, 9);
-      ctx.quadraticCurveTo(-8, -6, 0, -16);
-      ctx.quadraticCurveTo(10, 2, 5, 9);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
+  function band(ctx, points, width, color) {
+    const outer=points.map((p,i) => {
+      const d=width*(.72+.28*hash(i+8));
+      return {x:p.x+Math.cos(p.a)*d,y:p.y+Math.sin(p.a)*d};
+    });
+    ctx.beginPath(); trace(ctx,outer); trace(ctx,points.slice().reverse());
+    ctx.fillStyle=color; ctx.fill('evenodd');
+  }
+
+  function glow(ctx,x,y,r,color,alpha,stretch=1) {
+    if(r<=0 || alpha<=0)return;
+    ctx.save();ctx.translate(x,y);ctx.scale(1,stretch);
+    const g=ctx.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,'rgba('+color+','+alpha+')');
+    g.addColorStop(.33,'rgba('+color+','+(alpha*.54)+')');
+    g.addColorStop(1,'rgba('+color+',0)');
+    ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();
+  }
+
+  // Soft, turbulent, upward-flowing layers of light instead of a solid flame icon.
+  function flame(ctx,x,y,height,strength,t,seed) {
+    if(strength<=0 || height<2)return;
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let j=0;j<3;j++){
+      const phase=seed+j*2.31;
+      const h=height*(.67+.33*Math.sin(t*21+phase)**2);
+      for(let k=0;k<8;k++){
+        const f=k/7;
+        const bend=Math.sin(t*18+phase+f*5.2)*h*.11*f+Math.sin(phase)*h*.16*f;
+        const px=x+(j-1)*height*.115+bend;
+        const py=y-h*f;
+        const r=Math.max(1.1,h*(.18*(1-f)+.045));
+        const flicker=.65+.35*Math.sin(t*29+phase+f*8)**2;
+        glow(ctx,px,py,r,'255,67,9',strength*.18*(1-f*.65)*flicker,1.9);
+        if(k<6)glow(ctx,px,py,r*.63,'255,150,31',strength*.23*(1-f*.7),1.8);
+        if(k<3)glow(ctx,px,py,r*.35,'255,224,145',strength*.31,1.5);
+      }
     }
-
-    if (r < 9) return;
-
-    const path = new Path2D();
-    const steps = 104;
-    for (let i = 0; i <= steps; i += 1) {
-      const a = (i / steps) * Math.PI * 2;
-      const d = edgeRadius(r, a, seconds);
-      const x = cx + Math.cos(a) * d;
-      const y = cy + Math.sin(a) * d;
-      if (i === 0) path.moveTo(x, y); else path.lineTo(x, y);
-    }
-    path.closePath();
-
-    // Dark paper, reddish char, glowing ember, bright hot fracture.
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(14,8,7,.96)';
-    ctx.lineWidth = 49;
-    ctx.stroke(path);
-    ctx.strokeStyle = 'rgba(71,35,22,.95)';
-    ctx.lineWidth = 32;
-    ctx.stroke(path);
-    ctx.strokeStyle = 'rgba(197,58,16,.89)';
-    ctx.lineWidth = 17;
-    ctx.shadowColor = '#ed4e10';
-    ctx.shadowBlur = 15;
-    ctx.stroke(path);
-    ctx.shadowBlur = 9;
-    ctx.strokeStyle = 'rgba(255,160,49,.94)';
-    ctx.lineWidth = 7;
-    ctx.stroke(path);
-    ctx.strokeStyle = 'rgba(255,235,141,.96)';
-    ctx.lineWidth = 2.4;
-    ctx.stroke(path);
     ctx.restore();
+  }
 
-    // Embers and individual flecks of burned paper drift away from the edge.
-    // Deterministic positions keep the effect consistent frame to frame.
-    for (let i = 0; i < 56; i += 1) {
-      const a = ((i * 137.508) % 360) * Math.PI / 180;
-      const edge = edgeRadius(r, a, seconds);
-      const flicker = (seconds * (.7 + (i % 5) * .12) + (i * .173)) % 1;
-      const distance = 12 + flicker * (36 + (i % 7) * 8);
-      const px = cx + Math.cos(a) * (edge + distance) + Math.sin(i * 13.1) * 6;
-      const py = cy + Math.sin(a) * (edge + distance) - flicker * 61;
-      if (px < -12 || px > w + 12 || py < -12 || py > h + 12) continue;
-      ctx.globalAlpha = (1 - flicker) * (.3 + (i % 4) * .15);
-      ctx.fillStyle = i % 4 === 0 ? '#8f7563' : (i % 3 ? '#ffb049' : '#ffe7a3');
-      ctx.beginPath();
-      ctx.arc(px, py, .9 + (i % 3) * .55, 0, Math.PI * 2);
-      ctx.fill();
+  function drawBurn(canvasState, cx, cy, r, elapsed, points, seed) {
+    const {ctx,w,h}=canvasState;
+    const t=elapsed/1000;
+    ctx.clearRect(0,0,w,h);
+    // Warm light is local and fading, never a large drawn flame silhouette.
+    if(elapsed<260){
+      const power=clamp(elapsed/55,0,1)*clamp((260-elapsed)/115,0,1);
+      glow(ctx,cx,cy,30+power*15,'255,100,19',power*.20);
+      flame(ctx,cx,cy,12+power*29,power,t,seed);
+      glow(ctx,cx,cy,3.8,'255,231,173',power*.95);
     }
-    ctx.globalAlpha = 1;
+    if(r<3)return;
+
+    // Thin irregular char layers outside the hole; no uniform neon ring.
+    const scale=clamp(r/32,.18,1);
+    band(ctx,points,19*scale,'rgba(39,23,16,.72)');
+    band(ctx,points,12*scale,'rgba(19,12,10,.94)');
+    band(ctx,points,5*scale,'rgba(72,29,14,.91)');
+    band(ctx,points,1.8*scale,'rgba(174,65,21,.78)');
+    for(let i=0;i<points.length;i++){
+      const p=points[i],q=points[(i+1)%points.length];
+      if(p.x<-55||p.x>w+55||p.y<-55||p.y>h+55)continue;
+      const n=hash(i+seed*100), pulse=.45+.55*Math.sin(t*20+i*.71)**2;
+      // Fractured dark paper specks and discontinuous hot fibers.
+      const offset=scale*(3+n*11);
+      ctx.fillStyle='rgba(12,8,7,'+(.35+n*.5)+')';
+      ctx.fillRect(p.x+Math.cos(p.a)*offset,p.y+Math.sin(p.a)*offset,1+n*2.4,1+n*1.8);
+      ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+      ctx.strokeStyle='rgba(255,'+Math.round(104+n*111)+','+Math.round(25+n*75)+','+(.26+.58*pulse*n)+')';
+      ctx.lineWidth=scale*(.6+n*1.6);ctx.stroke();
+      if(i%4===0 && n>.34)glow(ctx,p.x,p.y,scale*(5+n*10),'255,115,24',.17*pulse);
+      if(i%19===0 && n>.32 && r>15){
+        const outward=.55+.45*Math.max(0,-Math.sin(p.a));
+        flame(ctx,p.x,p.y,scale*(12+23*n)*outward,.50*pulse,t,seed+i);
+      }
+    }
+    // A restrained scattering of ash and embers drifting upward from the edge.
+    for(let i=0;i<36;i++){
+      const p=points[Math.floor(hash(i+71)*points.length)];
+      const life=(t*(1.3+hash(i+15)*.6)+hash(i+12))%1;
+      const x=p.x+Math.cos(p.a)*life*24+Math.sin(t*4+i)*life*9;
+      const y=p.y+Math.sin(p.a)*life*12-life*(18+hash(i+90)*48);
+      if(x<-10||x>w+10||y<-10||y>h+10)continue;
+      const alpha=(1-life)*.65*scale;
+      ctx.fillStyle=i%4===0?'rgba(147,126,108,'+alpha+')':'rgba(255,179,73,'+alpha+')';
+      ctx.fillRect(x,y,.7+hash(i+6)*1.5,.7+hash(i+7)*1.4);
+      if(i%5===0)glow(ctx,x,y,3,'255,166,43',alpha*.22);
+    }
   }
 
   function ignite(destination, url, ignition) {
@@ -239,7 +254,8 @@
       Math.hypot(cx, cy), Math.hypot(drawing.w - cx, cy),
       Math.hypot(cx, drawing.h - cy),
       Math.hypot(drawing.w - cx, drawing.h - cy)
-    ) + 100;
+    ) * 1.27 + 85;
+    const seed = (cx * .013 + cy * .021) % TAU;
 
     ROOT.classList.add('pf-leaving');
     let start = 0;
@@ -247,7 +263,8 @@
     const navigate = () => {
       if (navigated) return;
       navigated = true;
-      setHole(sections, cx, cy, maxRadius + 50);
+      // Remove the full visible page even if requestAnimationFrame was throttled.
+      sections.forEach(({node}) => { node.style.clipPath = 'polygon(0 0, 0 0, 0 0)'; node.style.webkitClipPath = node.style.clipPath; });
       location.assign(url);
     };
 
@@ -267,8 +284,11 @@
         radius = 37 + (maxRadius - 37) * smooth;
       }
 
-      setHole(sections, cx, cy, radius);
-      drawBurn(drawing, cx, cy, radius, elapsed);
+      const contour = contourFor(cx, cy, radius, elapsed / 1000, seed);
+      try {
+        setHole(sections, contour);
+        drawBurn(drawing, cx, cy, radius, elapsed, contour, seed);
+      } catch (_) { navigate(); return; }
 
       if (p >= 1) navigate();
       else frameId = requestAnimationFrame(frame);
