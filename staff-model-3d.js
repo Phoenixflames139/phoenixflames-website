@@ -52,12 +52,12 @@ function build(v){
   for(const side of [-1,1]){
    const end=side*edge;
    cylinder(end-.38,end+.38,radius+.025,[.16,.16,.17],7);
-   // The bird faces its wick. The left decal faces forward and the right faces back.
+   // The decals face opposite sides, with mirrored quarter-turns in their artwork.
    const stickerRadius=r+.215, start=edge+.43, width=3, segments=40;
    const sticker=(u,t)=>{
     const angle=(t-.5)*Math.PI*1.04, n=[0,Math.sin(angle),-side*Math.cos(angle)];
     return [[side*(start+u*width),n[1]*stickerRadius,n[2]*stickerRadius],
-     n,u,1-t,[.28,.21,.14],8];
+     n,side<0?1-t:t,side<0?1-u:u,[.28,.21,.14],8];
    };
    for(let j=0;j<segments;j++){
     const t=j/segments,next=(j+1)/segments;

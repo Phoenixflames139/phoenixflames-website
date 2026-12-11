@@ -138,9 +138,9 @@
     for(const [side,x] of [['left',leftGrip],['right',rightGrip]]){
       attrs(el(side+'GripTape'),{x:x-.38*unitsPerCm,y:tapeY,width:.76*unitsPerCm,height:tapeHeight});
     }
-    const stickerAnchor=leftGrip-.43*unitsPerCm;
-    attrs(el('leftSticker'),{x:0,y:150-insulationHeight/2,width:3*unitsPerCm,height:insulationHeight,
-      transform:'translate('+stickerAnchor+' 0) scale(-1 1)'});
+    const stickerWidth=3*unitsPerCm, stickerCenter=leftGrip-.43*unitsPerCm-stickerWidth/2;
+    attrs(el('leftSticker'),{x:-insulationHeight/2,y:-stickerWidth/2,width:insulationHeight,height:stickerWidth,
+      transform:'translate('+stickerCenter+' 150) scale(-1 1) rotate(90)'});
     attrs(el('gripColor'),{'stop-color':grip.highlight});attrs(el('gripDark'),{'stop-color':grip.color});
     for(const side of ['left','right']){
       const x=side==='left'?x1:x2-gw;
