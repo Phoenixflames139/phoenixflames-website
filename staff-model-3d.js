@@ -45,7 +45,27 @@ function build(v){
  cylinder(L*.24-.15,L/2-W+.5,r+.19,insulation,5);
  const grips={goat:{thickness:.32,color:colors.black,material:2},oscar:{thickness:.48,color:[.25,.26,.27],material:3},gora:{thickness:.38,color:[.18,.19,.20],material:4}};
  const grip=grips[v.grip];
- if(grip)cylinder(-L*.24,L*.24,r+grip.thickness,grip.color,grip.material);
+ if(grip){
+  const edge=L*.24, radius=r+grip.thickness;
+  cylinder(-edge,edge,radius,grip.color,grip.material);
+  cylinder(-.17,.17,radius+.025,[.97,.96,.93],7);
+  for(const side of [-1,1]){
+   const end=side*edge;
+   cylinder(end-.38,end+.38,radius+.025,[.16,.16,.17],7);
+   // A half-wrap on the insulation, mirrored across the shaft midpoint.
+   const stickerRadius=r+.215, start=edge+.43, width=3, segments=40;
+   const sticker=(u,t)=>{
+    const angle=(t-.5)*Math.PI*1.04, n=[0,Math.sin(angle),Math.cos(angle)];
+    return [[side*(start+u*width),n[1]*stickerRadius,n[2]*stickerRadius],
+     n,u,1-t,[.28,.21,.14],8];
+   };
+   for(let j=0;j<segments;j++){
+    const t=j/segments,next=(j+1)/segments;
+    const a=sticker(0,t),b=sticker(1,t),c=sticker(0,next),d=sticker(1,next);
+    [a,b,c,b,d,c].forEach(vertex=>put(...vertex));
+   }
+  }
+ }
  for(const side of [-1,1]){
   const x=side*(L/2-W/2),local=(u,y,z)=>[x+side*u,y,z],kind=v.wick;
   if(kind==='sushi-roll'){
@@ -164,9 +184,9 @@ function build(v){
  }
  return {vertices:new Float32Array(data),L,W,R};
 }
-let gl,program,buffer,locations;
+let gl,program,buffer,locations,stickerTexture;
 const vs='precision mediump float; attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUV; attribute vec3 aColor; attribute float aMaterial; uniform vec3 uTarget,uRight,uUp,uForward; uniform vec2 uScale; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 p=aPosition-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uForward)/240.0,1.0);vNormal=vec3(dot(aNormal,uRight),dot(aNormal,uUp),dot(aNormal,uForward));vUV=aUV;vColor=aColor;vMaterial=aMaterial;}';
-const fs='precision mediump float; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>5.5){float lane=vUV.y*5.0;float rib=cos(vUV.x*13.0+2.7*abs(fract(lane)-.5));float yarn=cos(lane*6.283);grain=.94+.085*rib+.045*yarn+.025*rib*yarn;}else if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
+const fs='precision mediump float; uniform sampler2D uSticker; varying vec3 vNormal,vColor; varying vec2 vUV; varying float vMaterial; void main(){vec3 n=normalize(vNormal);float diffuse=max(0.0,dot(n,normalize(vec3(-.35,.8,.65))));float rim=pow(1.0-max(0.0,n.z),2.0)*.10;float grain=1.0;float shine=0.0;if(vMaterial>7.5){gl_FragColor=vec4(texture2D(uSticker,vUV).rgb*(.69+.38*diffuse),1.0);return;}else if(vMaterial>6.5){grain=.92+.05*sin(vUV.x*100.0)*sin(vUV.y*102.0)+.025*cos(vUV.y*65.0);}else if(vMaterial>5.5){float lane=vUV.y*5.0;float rib=cos(vUV.x*13.0+2.7*abs(fract(lane)-.5));float yarn=cos(lane*6.283);grain=.94+.085*rib+.045*yarn+.025*rib*yarn;}else if(vMaterial>.5&&vMaterial<1.5){float warp=sin(vUV.x*39.0+sin(vUV.y*43.0)*.7);float weft=sin(vUV.y*43.0);grain=.92+.075*warp+.055*weft+.045*warp*weft;}else if(vMaterial>1.5){if(vMaterial<2.5){grain=.90+.08*sin(vUV.x*19.0)*sin(vUV.y*21.0);}else if(vMaterial<3.5){grain=.93+.045*sin(vUV.x*34.0)*sin(vUV.y*29.0);}else if(vMaterial<4.5){grain=.91+.075*sin(vUV.x*10.0+vUV.y*15.0);}else{grain=.96+.035*sin(vUV.x*11.0+vUV.y*.85);}shine=.055*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),20.0);}else{shine=.52*pow(max(0.0,dot(n,normalize(vec3(-.18,.4,1.0)))),28.0);grain=.97+.025*sin(vUV.y*58.0);}gl_FragColor=vec4(clamp(vColor*(.40+.68*diffuse+rim)*grain+vec3(shine),0.0,1.0),1.0);}';
 function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function init(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)throw Error('WebGL unavailable');
@@ -176,6 +196,12 @@ function init(){
  gl.useProgram(program);buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  let offset=0;for(const [name,n] of [['aPosition',3],['aNormal',3],['aUV',2],['aColor',3],['aMaterial',1]]){const loc=gl.getAttribLocation(program,name);if(loc<0)throw Error(name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,48,offset*4);offset+=n;}
  locations=Object.fromEntries(['uTarget','uRight','uUp','uForward','uScale'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ stickerTexture=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,stickerTexture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([75,56,36,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
 }
 let model,signature='',view='full',yaw=.16,pitch=.19,zoom=1,center=0,span=175,animation=0,ready=false;
@@ -205,6 +231,14 @@ function sync(next,instant=false){
 }
 function fail(){ready=false;cancelAnimationFrame(animation);canvas.hidden=true;help.hidden=true;fallback.hidden=false;}
 try{init();canvas.hidden=false;fallback.hidden=true;help.hidden=false;ready=true;sync('full',true);}catch(e){console.warn('Contact Staff 3D fallback:',e);fail();return;}
+const stickerImage=new Image();
+stickerImage.onload=()=>{
+ if(!ready)return;
+ gl.bindTexture(gl.TEXTURE_2D,stickerTexture);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,stickerImage);
+ draw();
+};
+stickerImage.src='/LogoKlein.jpg';
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail();});
 studio.addEventListener('staff:view',e=>{if(ready)try{sync(e.detail.view,e.detail.instant);}catch(error){console.warn('Staff 3D:',error);fail();}});
 const pointers=new Map();
