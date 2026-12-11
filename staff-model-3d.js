@@ -217,6 +217,11 @@ canvas.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>pointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();cancelAnimationFrame(animation);zoom=clamp(zoom*Math.exp(-e.deltaY*.003),.6,3);draw();},{passive:false});
 canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(e.key))return;e.preventDefault();cancelAnimationFrame(animation);if(e.key==='Home'){focus(view);return;}if(e.key==='ArrowLeft')yaw-=.15;if(e.key==='ArrowRight')yaw+=.15;if(e.key==='ArrowUp')pitch=clamp(pitch+.15,-1.45,1.45);if(e.key==='ArrowDown')pitch=clamp(pitch-.15,-1.45,1.45);if(e.key==='+'||e.key==='=')zoom=clamp(zoom*1.15,.6,3);if(e.key==='-')zoom=clamp(zoom/1.15,.6,3);draw();});
+help.querySelector('[data-3d-rotate]').addEventListener('click',()=>{
+ cancelAnimationFrame(animation);
+ yaw+=Math.PI/6;
+ draw();
+});
 studio.querySelectorAll('[data-3d-zoom]').forEach(b=>b.addEventListener('click',()=>{cancelAnimationFrame(animation);zoom=clamp(zoom*Number(b.getAttribute('data-3d-zoom')),.6,3);draw();}));
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(canvas);else window.addEventListener('resize',draw);
 })();
