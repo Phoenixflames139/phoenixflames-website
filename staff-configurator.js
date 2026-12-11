@@ -84,7 +84,7 @@
   function attrs(node, object){for(const [k,v] of Object.entries(object))node.setAttribute(k,String(v));}
   // Original, illustrative SVG product assets; exact handmade knot geometry is not implied.
   const renderedWicks = new Set(['two-beat-isis','three-beat-crown-sinnet','monkey-fist','dna-rapture']);
-  const wickAsset = kind => '/assets/wicks/'+kind+(kind==='dna-rapture'?'.webp?v=4':kind==='three-beat-crown-sinnet'?'.webp?v=3':renderedWicks.has(kind)?'.webp?v=2':'.svg?v=1');
+  const wickAsset = kind => '/assets/wicks/'+kind+(kind==='dna-rapture'?'.webp?v=5':kind==='three-beat-crown-sinnet'?'.webp?v=3':renderedWicks.has(kind)?'.webp?v=2':'.svg?v=1');
   function wickArt(kind){
     return '<image href="'+wickAsset(kind)+'" width="100" height="60" preserveAspectRatio="none"/>';
   }

@@ -82,7 +82,7 @@ function build(v){
    }
   }else if(kind==='dna-rapture'){
    const cord=R*.22, base=-W/2+cord*1.25, tip=W/2-cord*1.6;
-   const flax=[.91,.80,.58], turns=1.05, bars=14;
+   const flax=[.91,.80,.58], turns=1.05, bars=22;
    // Work in the frame of a flat ladder, then rotate the entire
    // cross-section. The broad faces and narrow edges alternate.
    function frame(t,y,z){
@@ -106,10 +106,10 @@ function build(v){
    // Compact transverse turns pass behind the two raised rails.
    const crossbars=sample(320,t=>{
     const angle=TAU*bars*.5*t;
-    const u=t+.022*Math.sin(2*angle);
+    const u=t+.006*Math.sin(2*angle);
     return frame(u,edge*.88*Math.cos(angle),thickness*Math.sin(angle));
    });
-   tube(crossbars,cord*.81,[.86,.74,.52],6,20);
+   tube(crossbars,cord*1.04,[.86,.74,.52],6,20);
    tube(path,cord,flax,6,20,true);
   }else if(ropeCount){
    const flax=[.91,.80,.58], rope=R*.43;
